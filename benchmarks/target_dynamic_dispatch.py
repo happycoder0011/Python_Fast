@@ -1,6 +1,6 @@
 """Targeted workload: polymorphic attribute lookup and dynamic method dispatch."""
 
-DEFAULT_N = 120000
+DEFAULT_N = 900000
 
 
 class A:

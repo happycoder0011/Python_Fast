@@ -1,0 +1,31 @@
+{
+  "description": "Phase 4A A/A control on lengthened workloads (9 repeats, identical baseline-jit PYTHON_JIT=1).",
+  "workloads": [
+    "bench_nbody",
+    "bench_spectral_norm",
+    "bench_fannkuch",
+    "bench_richards",
+    "bench_json_roundtrip",
+    "bench_regex_parse",
+    "target_calls",
+    "target_alloc_short",
+    "target_dynamic_dispatch",
+    "target_recursion",
+    "target_compute"
+  ],
+  "repeats": 9,
+  "warmup": 2,
+  "profile": false,
+  "variants": [
+    {
+      "name": "jit-a",
+      "runtime": "baseline-jit",
+      "jit": "on"
+    },
+    {
+      "name": "jit-b",
+      "runtime": "baseline-jit",
+      "jit": "on"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 """Targeted workload: tight pure-Python numeric computation loop."""
 
-DEFAULT_N = 200000
+DEFAULT_N = 1400000
 
 
 def prepare(n):

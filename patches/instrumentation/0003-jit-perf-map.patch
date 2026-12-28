@@ -1,0 +1,50 @@
+diff --git a/Python/jit.c b/Python/jit.c
+index 1111111..2222222 100644
+--- a/Python/jit.c
++++ b/Python/jit.c
+@@ -31,6 +31,12 @@
+ #include "pycore_tuple.h"
+ #include "pycore_unicodeobject.h"
+ 
++#include "pycore_uop_metadata.h"
++#include <stdio.h>
++#include <stdlib.h>
++#ifndef MS_WINDOWS
++#include <unistd.h>
++#endif
+ #include "pycore_jit.h"
+ 
+ // Memory management stuff: ////////////////////////////////////////////////////
+@@ -718,6 +724,32 @@ _PyJIT_Compile(_PyExecutorObject *executor, const _PyUOpInstruction *trace, size
+     }
+     executor->jit_code = memory;
+     executor->jit_size = total_size;
++#ifndef MS_WINDOWS
++    const char *perf_map_env = getenv("PYTHON_JIT_PERF_MAP");
++    if (perf_map_env != NULL && perf_map_env[0] != '\0' && perf_map_env[0] != '0') {
++        char map_path[64];
++        snprintf(map_path, sizeof(map_path), "/tmp/perf-%d.map", (int)getpid());
++        FILE *fp = fopen(map_path, "a");
++        if (fp != NULL) {
++            for (size_t i = 0; i < length; i++) {
++                const _PyUOpInstruction *inst = &trace[i];
++                size_t sz = stencil_groups[inst->opcode].code_size;
++                if (sz > 0) {
++                    fprintf(fp, "%lx %zx jit::%s\n",
++                            (unsigned long)state.instruction_starts[i],
++                            sz,
++                            _PyOpcode_uop_name[inst->opcode]);
++                }
++            }
++            if (state.trampolines.size > 0) {
++                fprintf(fp, "%lx %zx jit::__trampoline\n",
++                        (unsigned long)(uintptr_t)(memory + code_size),
++                        state.trampolines.size);
++            }
++            fclose(fp);
++        }
++    }
++#endif
+     executor->jit_registration = _PyJit_RegisterCode(
+         memory,
+         code_size + state.trampolines.size,

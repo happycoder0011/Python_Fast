@@ -4,6 +4,9 @@ A reproducible CPython optimization laboratory for measuring, instrumenting, pro
 
 See [docs/optimization-strategy.md](docs/optimization-strategy.md) for the objective function, constraints, methodology, and primary-source verification, and [results/reports/baseline-report.md](results/reports/baseline-report.md) for the Phase 1–3 measured baseline and profiling findings.
 
+
+Phase 4A diagnosis and the adaptive trace-policy experiment are described in [docs/phase-4-roadmap.md](docs/phase-4-roadmap.md) and [results/reports/phase-4a-report.md](results/reports/phase-4a-report.md).
+
 ## Setup
 
 Requirements: Git, Clang 21 + LLVM 21 (for tail-call interpreter and JIT stencil generation), `make`, `pkg-config`, and Python 3.9+ to run the harness scripts. The harness itself uses only the Python standard library. No GPU is needed.

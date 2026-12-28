@@ -1,6 +1,6 @@
 """General benchmark (pyperformance-style): OOP task scheduler simulation."""
 
-DEFAULT_N = 1500
+DEFAULT_N = 40000
 
 
 class Packet:

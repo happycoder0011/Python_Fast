@@ -1,7 +1,7 @@
 """General benchmark (pyperformance-style): regex log parsing and aggregation."""
 import re
 
-DEFAULT_N = 400
+DEFAULT_N = 1600
 PATTERN = re.compile(
     r'^(?P<ip>\d+\.\d+\.\d+\.\d+) - (?P<user>\w+) \[(?P<ts>[^\]]+)\] '
     r'"(?P<method>GET|POST|PUT) (?P<path>/\S+) HTTP/1\.1" (?P<status>\d{3}) (?P<size>\d+)$'

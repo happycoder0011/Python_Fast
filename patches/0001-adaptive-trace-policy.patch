@@ -1,0 +1,37 @@
+diff --git a/Python/optimizer.c b/Python/optimizer.c
+index 1111111..2222222 100644
+--- a/Python/optimizer.c
++++ b/Python/optimizer.c
+@@ -1193,6 +1193,32 @@ _PyJit_TryInitializeTracing(
+         2 * INSTR_IP(close_loop_instr, code),
+         chain_depth);
+ #endif
++    /* Adaptive trace admission / profitability policy (Phase 4A):
++     * 1. Zero-progress side-exit rejection: if a side-exit returns to the
++     *    exact same bytecode offset where the current executor started in
++     *    the same code object, the trace failed immediately without making
++     *    forward progress. Do not chain another trace; detach chained
++     *    zero-progress executors and back off the exit counter to Tier 1.
++     * 2. Guard-failure chain-depth cap: for non-control-flow side exits
++     *    (speculative guard failures), stop chaining new traces once
++     *    chain_depth reaches 2 and back off to Tier 1 to avoid unprofitable
++     *    exit-chain churn.
++     */
++    if (exit != NULL && current_executor != NULL) {
++        if (current_executor->vm_data.code == code &&
++            exit->target == current_executor->trace[0].target)
++        {
++            if (current_executor->vm_data.chain_depth > 0) {
++                _Py_ExecutorDetach(current_executor);
++            }
++            exit->temperature = make_backoff_counter(MAX_VALUE, MAX_BACKOFF);
++            return 0;
++        }
++        if (!exit->is_control_flow && chain_depth >= 2) {
++            exit->temperature = make_backoff_counter(MAX_VALUE, MAX_BACKOFF);
++            return 0;
++        }
++    }
+     /* Set up tracing buffer*/
+     _PyJitUopBuffer *trace = &tracer->code_buffer;
+     uop_buffer_init(trace, &tracer->uop_array[0], UOP_MAX_TRACE_LENGTH);

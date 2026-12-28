@@ -1,7 +1,7 @@
 """General benchmark (pyperformance-style): N-body orbital simulation."""
 import math
 
-DEFAULT_N = 15000
+DEFAULT_N = 40000
 
 PI = 3.14159265358979323
 SOLAR_MASS = 4 * PI * PI

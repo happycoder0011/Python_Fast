@@ -6,6 +6,7 @@ Lower J is better; the control variant has T = M = L = C = 1.0 and J = sum(w_i) 
 import argparse
 import json
 import math
+import statistics
 import sys
 from pathlib import Path
 
@@ -33,6 +34,57 @@ def parse_weights(spec):
     return tuple(p / total for p in parts)
 
 
+
+# Two-sided 95% Student-t critical values by degrees of freedom (df = 1..30, fallback 1.96)
+_T_CRIT_95 = {
+    1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306,
+    9: 2.262, 10: 2.228, 11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145, 15: 2.131,
+    16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093, 20: 2.086, 25: 2.060, 30: 2.042,
+}
+
+
+def t_crit_95(df):
+    if df < 1:
+        return 2.0
+    if df in _T_CRIT_95:
+        return _T_CRIT_95[df]
+    if df > 30:
+        return 1.96
+    for k in sorted(_T_CRIT_95):
+        if k >= df:
+            return _T_CRIT_95[k]
+    return 1.96
+
+
+def log_ratio_ci_95(base_vals, cand_vals):
+    """Compute 95% CI for candidate/base time ratio (slowdown = ratio - 1) on log-scale."""
+    b = [math.log(x) for x in base_vals if x > 0]
+    c = [math.log(x) for x in cand_vals if x > 0]
+    if len(b) < 2 or len(c) < 2:
+        ratio = (statistics.median(cand_vals) / statistics.median(base_vals)) if base_vals and cand_vals else 1.0
+        return {"ratio_lo": round(ratio, 4), "ratio_hi": round(ratio, 4), "slowdown_lo_pct": round((ratio - 1.0) * 100.0, 2), "slowdown_hi_pct": round((ratio - 1.0) * 100.0, 2)}
+    mb, mc = statistics.mean(b), statistics.mean(c)
+    vb, vc = statistics.variance(b), statistics.variance(c)
+    se = math.sqrt(vb / len(b) + vc / len(c))
+    if se == 0.0:
+        ratio = math.exp(mc - mb)
+        return {"ratio_lo": round(ratio, 4), "ratio_hi": round(ratio, 4), "slowdown_lo_pct": round((ratio - 1.0) * 100.0, 2), "slowdown_hi_pct": round((ratio - 1.0) * 100.0, 2)}
+    # Welch-Satterthwaite df
+    num = (vb / len(b) + vc / len(c)) ** 2
+    den = ((vb / len(b)) ** 2) / (len(b) - 1) + ((vc / len(c)) ** 2) / (len(c) - 1)
+    df = max(1, int(round(num / den))) if den > 0 else min(len(b), len(c)) - 1
+    half = t_crit_95(df) * se
+    diff = mc - mb
+    lo = math.exp(diff - half)
+    hi = math.exp(diff + half)
+    return {
+        "ratio_lo": round(lo, 4),
+        "ratio_hi": round(hi, 4),
+        "slowdown_lo_pct": round((lo - 1.0) * 100.0, 2),
+        "slowdown_hi_pct": round((hi - 1.0) * 100.0, 2),
+    }
+
+
 def score_report(report, weights, epsilon, control_variant=None):
     summaries = report.get("summary", [])
     if not summaries:
@@ -47,6 +99,11 @@ def score_report(report, weights, epsilon, control_variant=None):
     for s in summaries:
         by_variant[s["variant"]][s["workload"]] = s
 
+    runs_by_vw = {}
+    for r in report.get("runs", []):
+        if r.get("mode", "timing") == "timing":
+            runs_by_vw.setdefault((r["variant"], r["workload"]), []).append(r["execution_time_ms"])
+
     workloads = list(by_variant[control].keys())
     w1, w2, w3, w4 = weights
     results = []
@@ -57,6 +114,7 @@ def score_report(report, weights, epsilon, control_variant=None):
         l_ratios = []
         c_ratios = []
         slowdowns = {}
+        per_workload_ci = {}
         missing = []
 
         for w in workloads:
@@ -70,6 +128,12 @@ def score_report(report, weights, epsilon, control_variant=None):
             t_ratio = ct / bt if bt > 0 else 1.0
             t_ratios.append(t_ratio)
             slowdowns[w] = t_ratio - 1.0  # > 0 means slower than control
+            b_runs = runs_by_vw.get((control, w), [bt])
+            c_runs = runs_by_vw.get((v, w), [ct])
+            ci = log_ratio_ci_95(b_runs, c_runs)
+            ci["median_ratio"] = round(t_ratio, 4)
+            ci["median_slowdown_pct"] = round((t_ratio - 1.0) * 100.0, 2)
+            per_workload_ci[w] = ci
 
             bm = base["peak_rss_bytes"]
             cm = cand["peak_rss_bytes"]
@@ -101,14 +165,23 @@ def score_report(report, weights, epsilon, control_variant=None):
             if r.get("variant") == v
         )
         violations = []
+        noise_aware_violations = []
         if missing:
             violations.append(f"missing workloads: {', '.join(missing)}")
+            noise_aware_violations.append(f"missing workloads: {', '.join(missing)}")
         if uncollectable > 0:
             violations.append(f"gc_uncollectable={uncollectable}")
+            noise_aware_violations.append(f"gc_uncollectable={uncollectable}")
         if worst_slowdown > epsilon:
             violations.append(
                 f"worst slowdown {worst_slowdown * 100:+.2f}% on {worst_workload} > epsilon ({epsilon * 100:.2f}%)"
             )
+        for w, sd in slowdowns.items():
+            ci = per_workload_ci.get(w, {})
+            if sd > epsilon and ci.get("slowdown_lo_pct", 0.0) > 0.0:
+                noise_aware_violations.append(
+                    f"statistically significant slowdown {sd * 100:+.2f}% (95% CI [{ci.get('slowdown_lo_pct', 0.0):+.2f}%, {ci.get('slowdown_hi_pct', 0.0):+.2f}%]) on {w} > epsilon ({epsilon * 100:.2f}%)"
+                )
 
         results.append({
             "variant": v,
@@ -123,6 +196,9 @@ def score_report(report, weights, epsilon, control_variant=None):
             "worst_slowdown_pct": round(worst_slowdown * 100.0, 2),
             "passes_constraints": len(violations) == 0,
             "violations": violations,
+            "passes_noise_aware_gate": len(noise_aware_violations) == 0,
+            "noise_aware_violations": noise_aware_violations,
+            "per_workload_ci": per_workload_ci,
         })
     return results
 
@@ -156,7 +232,9 @@ def main():
     print(f"Weights (T, M, L, C) = {tuple(round(w, 3) for w in weights)}, epsilon = {args.epsilon * 100:.1f}%")
     print(f"{'variant':<22} {'T':>7} {'M':>7} {'L':>7} {'C':>7} {'J':>8} {'speedup':>8} {'max slow':>9} {'status'}")
     for r in scored:
-        status = "PASS" if r["passes_constraints"] else "FAIL: " + "; ".join(r["violations"])
+        raw_s = "PASS" if r["passes_constraints"] else "FAIL"
+        na_s = "PASS" if r["passes_noise_aware_gate"] else "FAIL"
+        status = f"raw={raw_s}, noise-aware={na_s}" + ("" if r["passes_constraints"] else " (" + "; ".join(r["violations"]) + ")")
         print(
             f"{r['variant']:<22} {r['T']:>7.4f} {r['M']:>7.4f} {r['L']:>7.4f} {r['C']:>7.4f} "
             f"{r['J']:>8.4f} {r['geomean_speedup']:>7.3f}x {r['worst_slowdown_pct']:>+8.2f}% {status}"

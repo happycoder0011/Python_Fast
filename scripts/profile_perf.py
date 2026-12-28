@@ -24,14 +24,14 @@ BUCKET_RULES = [
         r"PyObject_GC_|_PyObject_GC_|_PyGC_|.*_traverse$)", re.I
     )),
     ("reference_counting", re.compile(
-        r"^(_Py_Dealloc|_Py_NegativeRefcount|Py_IncRef|Py_DecRef|_Py_Refcnt|"
+        r"^(_Py_Dealloc|_Py_NewReference|_Py_NegativeRefcount|Py_IncRef|Py_DecRef|_Py_Refcnt|"
         r"Py_INCREF|Py_DECREF|_Py_ForgetReference|_PyStackRef_)"
     )),
     ("object_allocation", re.compile(
         r"^(pymalloc_|_PyObject_Malloc|_PyObject_Calloc|_PyObject_Realloc|_PyObject_Free|"
         r"PyObject_Malloc|PyObject_Free|PyMem_|_PyMem_|mi_|_mi_|"
         r"malloc|calloc|realloc|free|cfree|_int_malloc|_int_free|__libc_malloc|__libc_free|"
-        r"PyType_GenericAlloc|_PyObject_New|_PyObject_NewVar|.*_dealloc$|.*_ExactDealloc|"
+        r"PyType_GenericAlloc|_PyType_AllocNoTrack|_PyObject_New|_PyObject_NewVar|.*_dealloc$|.*_ExactDealloc|PyDict_New|dict_new_presized|_PyDict_FromItems|dictkeys_decref|"
         r".*_new$|new_dict|new_keys_object|PyTuple_New|PyList_New|PyUnicode_New|PySlice_New|"
         r"PyLong_From|PyFloat_From|_PyFloat_From|_PyUnicode_From|_PyTuple_FromArray|"
         r"_PyList_FromArray|_Py_BuildMap|allocate_from_new_pool)"
@@ -45,7 +45,7 @@ BUCKET_RULES = [
     ("dynamic_type_checks", re.compile(
         r"^(_PyType_Lookup|_PyObject_GenericGetAttr|PyObject_GenericGetAttr|PyObject_GetAttr|"
         r"_PyObject_GetMethod|_Py_Specialize_|PyType_IsSubtype|PyObject_RichCompare|"
-        r"PyObject_IsInstance|lookdict|unicodekeys_lookup|_PyDict_GetItem|PyDict_GetItem|"
+        r"PyObject_IsInstance|lookdict|unicodekeys_lookup|_Py_dict_lookup|_PyDict_GetItem|PyDict_GetItem|"
         r"_PyDict_Subscript|dict_subscript|PyMapping_|PyObject_Hash|unicode_hash|pysiphash|"
         r"descriptor_get|member_get|slot_tp_getattr|compactlongs_guard)"
     )),
@@ -56,10 +56,35 @@ BUCKET_RULES = [
     ("actual_computation", re.compile(
         r"^(long_|l_mod|_PyCompactLong_|compactlong|PyNumber_|_PyNumber_|"
         r"x_add|x_sub|x_mul|x_div|k_mul|float_|_Py_dg_dtoa|unicode_|_PyUnicodeWriter|"
-        r"list_|dict_|_PyDict_SetItem|PyDict_SetItem|PyDict_SetDefault|setitem_take2|"
+        r"list_|dict_|insert_to_emptydict|insert_combined_dict|_PyDict_SetItem|PyDict_SetItem|PyDict_SetDefault|setitem_take2|"
         r"set_|tuple_|PySlice_Unpack|bytearray_|bytes_|sre_|_sre_|match|search|scan|"
         r"encode_|encoder_|ascii_escape|decode_|json_|math_|"
         r"__ieee754_|sqrt|sin|cos|exp|log|pow|memcpy|memmove|memset|memcmp|__mem)"
+    )),
+]
+
+
+JIT_UOP_RULES = [
+    ("interpreter_dispatch", re.compile(
+        r"^jit::(_START_EXECUTOR|_EXIT_TRACE|_COLD_EXIT|_COLD_DYNAMIC_EXIT|_DEOPT|"
+        r"_DYNAMIC_EXIT|_TIER2_RESUME|_CHECK_VALIDITY|_CHECK_PERIODIC|_MAKE_WARM|__trampoline)"
+    )),
+    ("dynamic_type_checks", re.compile(
+        r"^jit::(_GUARD_|_CHECK_)"
+    )),
+    ("object_allocation", re.compile(
+        r"^jit::(_BUILD_LIST|_BUILD_TUPLE|_BUILD_MAP|_BUILD_SET|_BUILD_SLICE|_BUILD_STRING|"
+        r"_LIST_APPEND|_LIST_EXTEND|_DICT_UPDATE|_ALLOCATE|_CREATE_INIT_FRAME|_INIT_CALL|"
+        r"_CALL_ALLOC_AND_ENTER_INIT|_MAKE_FUNCTION|_MAKE_CELL)"
+    )),
+    ("reference_counting", re.compile(
+        r"^jit::(_DECREF|_INCREF|_POP_TOP_INT|_POP_TOP_FLOAT|_POP_TOP_NOP|_REPLACE_WITH_TRUE)"
+    )),
+    ("function_calls", re.compile(
+        r"^jit::(_CALL_|_PUSH_FRAME|_RETURN_|_SAVE_RETURN_OFFSET|_POP_FRAME|_PY_FRAME|_SET_FUNCTION)"
+    )),
+    ("actual_computation", re.compile(
+        r"^jit::_"
     )),
 ]
 
@@ -100,11 +125,14 @@ def classify_symbol(symbol, dso):
     clean = symbol.split("@")[0].strip()
     if clean.startswith("[.] ") or clean.startswith("[k] "):
         clean = clean[4:].strip()
+    if clean.startswith("jit::"):
+        for bucket, pattern in JIT_UOP_RULES:
+            if pattern.search(clean):
+                return bucket
+        return "other_unclassified"
     for bucket, pattern in BUCKET_RULES:
         if pattern.search(clean):
             return bucket
-    if dso.startswith("perf-") or dso in ("[unknown]", "[jit]") or clean.startswith("0x"):
-        return "actual_computation"
     return "other_unclassified"
 
 
@@ -124,7 +152,7 @@ def amdahl_bounds(buckets):
     return bounds
 
 
-def profile_workload(python, workload_name, n, loops, jit_mode, freq=997):
+def profile_workload(python, workload_name, n, loops, jit_mode, freq=997, jit_perf_map=False):
     perf = shutil.which("perf")
     if not perf:
         raise SystemExit("error: perf is not installed")
@@ -139,6 +167,8 @@ def profile_workload(python, workload_name, n, loops, jit_mode, freq=997):
         env["PYTHON_JIT"] = "1"
     elif jit_mode == "off":
         env["PYTHON_JIT"] = "0"
+    if jit_perf_map:
+        env["PYTHON_JIT_PERF_MAP"] = "1"
 
     with tempfile.TemporaryDirectory(prefix="lab-perf-") as tmp:
         driver = Path(tmp) / "driver.py"
@@ -174,6 +204,12 @@ def profile_workload(python, workload_name, n, loops, jit_mode, freq=997):
         )
         if rep.returncode != 0:
             raise SystemExit(f"perf report failed for {workload_name}:\n{rep.stderr}")
+        if jit_perf_map:
+            for mf in Path("/tmp").glob("perf-*.map"):
+                try:
+                    mf.unlink()
+                except OSError:
+                    pass
 
     buckets = {b: 0.0 for b in ALL_BUCKETS}
     top_symbols = []
@@ -182,7 +218,7 @@ def profile_workload(python, workload_name, n, loops, jit_mode, freq=997):
         m_s = re.search(r"Samples:\s+(\d+[KMG]?)", line)
         if m_s:
             samples = m_s.group(1)
-        m = re.match(r"^\s*([0-9]+\.[0-9]+)%\s+\S+\s+(\S+)\s+(\[.\]\s+.+)$", line)
+        m = re.match(r"^\s*([0-9]+\.[0-9]+)%\s+\S+\s+(.+?)\s+(\[.\]\s+.+)$", line)
         if not m:
             continue
         pct = float(m.group(1))
@@ -213,6 +249,7 @@ def main():
     parser.add_argument("--n", type=int, default=None)
     parser.add_argument("--loops", type=int, default=10, help="Repeat loops inside driver to gather enough samples")
     parser.add_argument("--freq", type=int, default=997, help="Sampling frequency in Hz")
+    parser.add_argument("--jit-perf-map", action="store_true", help="Enable PYTHON_JIT_PERF_MAP=1 for per-uop JIT symbolization")
     parser.add_argument("--output", help="Output JSON path")
     args = parser.parse_args()
 
@@ -226,7 +263,7 @@ def main():
     out_data = {}
     for w in args.workloads:
         print(f"[perf] {w} ({args.runtime}, jit={args.jit})...", flush=True)
-        out_data[w] = profile_workload(python, w, args.n, args.loops, args.jit, args.freq)
+        out_data[w] = profile_workload(python, w, args.n, args.loops, args.jit, args.freq, args.jit_perf_map)
 
     mean_buckets = {
         b: round(sum(out_data[w]["buckets_pct"][b] for w in out_data) / len(out_data), 2)

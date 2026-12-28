@@ -1,6 +1,6 @@
 """Targeted workload: recursive binary-tree construction and traversal."""
 
-DEFAULT_N = 15
+DEFAULT_N = 16
 
 
 class Node:

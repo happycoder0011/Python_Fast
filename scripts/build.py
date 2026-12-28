@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ALL_MODES = ("release", "jit", "debug", "pystats")
+ALL_MODES = ("release", "jit", "debug", "pystats", "jit-perf")
 
 
 def run(args, cwd=None, env=None, capture=False):
@@ -228,14 +228,30 @@ def main():
             if not kind_src.exists():
                 git(src, "worktree", "add", "--detach", kind_src, pin["CPYTHON_COMMIT"])
             kind_patches = apply_tracked_patches(kind_src, "instrumentation")
+        elif kind == "jit-perf":
+            kind_src = ROOT / (".cpython-experimental-jit-perf" if args.experimental else ".cpython-jit-perf")
+            if not kind_src.exists():
+                git(src, "worktree", "add", "--detach", kind_src, pin["CPYTHON_COMMIT"])
+            kind_patches = apply_tracked_patches(kind_src) if args.experimental else []
+            perf_patch = ROOT / "patches" / "instrumentation" / "0003-jit-perf-map.patch"
+            if perf_patch.exists():
+                rev = subprocess.run(["git", "-C", str(kind_src), "apply", "--reverse", "--check", str(perf_patch)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if rev.returncode != 0:
+                    run(["git", "-C", str(kind_src), "apply", str(perf_patch)])
+                kind_patches = kind_patches + [perf_patch.name]
         elif kind == "pystats" and args.experimental:
-            kind_patches = kind_patches + apply_tracked_patches(kind_src, "instrumentation")
+            kind_src = ROOT / ".cpython-experimental-pystats"
+            if not kind_src.exists():
+                git(src, "worktree", "add", "--detach", kind_src, pin["CPYTHON_COMMIT"])
+            kind_patches = apply_tracked_patches(kind_src) + apply_tracked_patches(kind_src, "instrumentation")
         directory = ROOT / ".builds" / f"{prefix}-{kind}"
         if args.clean and directory.exists():
             shutil.rmtree(directory)
         directory.mkdir(parents=True, exist_ok=True)
 
-        flags = ["--without-ensurepip", "--disable-test-modules", "--with-mimalloc"]
+        flags = ["--without-ensurepip", "--with-mimalloc"]
+        if kind != "debug":
+            flags.append("--disable-test-modules")
         if kind in ("release", "jit"):
             if not args.no_pgo:
                 flags.append("--enable-optimizations")
@@ -249,6 +265,10 @@ def main():
                 flags.append("--enable-experimental-jit=no")
         elif kind == "debug":
             flags.extend(["--with-pydebug", "--enable-experimental-jit=yes"])
+        elif kind == "jit-perf":
+            flags.extend(["--enable-experimental-jit=yes"])
+            if can_tail_call:
+                flags.append("--with-tail-call-interp")
         elif kind == "pystats":
             flags.extend(["--enable-pystats", "--enable-experimental-jit=yes"])
             if can_tail_call:

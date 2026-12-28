@@ -1,6 +1,6 @@
 """Targeted workload: heavy short-lived object, dict, and list allocations."""
 
-DEFAULT_N = 60000
+DEFAULT_N = 400000
 
 
 class Record:

@@ -1,7 +1,7 @@
 """General benchmark (pyperformance-style): spectral norm."""
 import math
 
-DEFAULT_N = 130
+DEFAULT_N = 200
 
 
 def eval_a(i, j):

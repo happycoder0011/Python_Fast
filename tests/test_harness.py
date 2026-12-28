@@ -140,5 +140,22 @@ class HarnessTests(unittest.TestCase):
             workload.unlink()
 
 
+    def test_phase4a_memory_and_noise_aware_gate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = run.run_experiment("smoke", n=2000, repeats=3, output_dir=tmp)
+            data = json.loads(out.read_text())
+            s0 = data["summary"][0]
+            self.assertIn("delta_rss_bytes", s0)
+            self.assertGreaterEqual(s0["delta_rss_bytes"], 0)
+            self.assertIsNotNone(s0["profile"])
+            self.assertIn("traced_peak_bytes", s0["profile"])
+            self.assertIn("alloc_volume_bytes", s0["profile"])
+            self.assertGreater(s0["profile"]["alloc_volume_bytes"], 0)
+
+            scored = score.score_report(data, score.PRESETS["general"], epsilon=0.02)
+            self.assertIn("passes_noise_aware_gate", scored[0])
+            self.assertIn("per_workload_ci", scored[0])
+            self.assertIn("smoke", scored[0]["per_workload_ci"])
+
 if __name__ == "__main__":
     unittest.main()
