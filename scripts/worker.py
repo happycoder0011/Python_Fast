@@ -2,6 +2,7 @@
 import gc
 import importlib.util
 import json
+import os
 import platform
 import resource
 import sys
@@ -35,31 +36,47 @@ def peak_rss():
     return int(value if sys.platform == "darwin" else value * 1024)
 
 
+def jit_status():
+    jit = getattr(sys, "_jit", None)
+    if jit is None:
+        return {"available": False, "enabled": False, "active": False}
+    return {
+        "available": bool(jit.is_available()) if hasattr(jit, "is_available") else False,
+        "enabled": bool(jit.is_enabled()) if hasattr(jit, "is_enabled") else False,
+        "active": bool(jit.is_active()) if hasattr(jit, "is_active") else False,
+    }
+
+
 def runtime_info():
     return {
         "executable": sys.executable,
         "implementation": platform.python_implementation(),
         "version": platform.python_version(),
         "debug": bool(sysconfig.get_config_var("Py_DEBUG")),
+        "pystats": hasattr(sys, "_stats_dump"),
+        "jit": jit_status(),
         "compiler": sysconfig.get_config_var("CC"),
         "compiler_flags": {
             key: sysconfig.get_config_var(key)
             for key in ("CONFIG_ARGS", "CFLAGS", "PY_CFLAGS", "PY_CFLAGS_NODIST", "LDFLAGS")
         },
-        "includes": sorted(set(
-            p for p in (
-                sysconfig.get_paths().get("include"),
-                sysconfig.get_paths().get("platinclude"),
-            ) if p
-        )),
+        "includes": sorted(
+            set(
+                p
+                for p in (
+                    sysconfig.get_paths().get("include"),
+                    sysconfig.get_paths().get("platinclude"),
+                )
+                if p
+            )
+        ),
         "ext_suffix": sysconfig.get_config_var("EXT_SUFFIX"),
         "gil_enabled": sys._is_gil_enabled() if hasattr(sys, "_is_gil_enabled") else None,
     }
 
 
 def execute(workload, n):
-    state = workload.prepare(n) if hasattr(workload, "prepare") else n
-    return state
+    return workload.prepare(n) if hasattr(workload, "prepare") else n
 
 
 def main():
@@ -81,9 +98,14 @@ def main():
         allocator.install()
 
     try:
-        for _ in range(request["warmup"]):
+        cold_time_ms = None
+        for idx in range(request["warmup"]):
             state = execute(workload, n)
+            t0 = time.perf_counter_ns()
             result = workload.run(state)
+            t1 = time.perf_counter_ns()
+            if idx == 0:
+                cold_time_ms = (t1 - t0) / 1e6
             workload.verify(result, n)
             del state, result
 
@@ -127,10 +149,15 @@ def main():
         rss = peak_rss()
         workload.verify(result, n)
 
+        wall_ms = (wall_end - wall_start) / 1e6
+        if cold_time_ms is None:
+            cold_time_ms = wall_ms
+
         output = {
             "n": n,
             "result": result,
-            "execution_time_ms": (wall_end - wall_start) / 1e6,
+            "execution_time_ms": wall_ms,
+            "cold_time_ms": cold_time_ms,
             "cpu_time_ms": (cpu_end - cpu_start) / 1e6,
             "peak_rss_bytes": rss,
             "gc_collections": sum(a["collections"] - b["collections"] for a, b in zip(after_stats, before_stats)),
@@ -138,6 +165,8 @@ def main():
             "gc_uncollectable": sum(a["uncollectable"] - b["uncollectable"] for a, b in zip(after_stats, before_stats)),
             "gc_enabled": gc.isenabled(),
             "gc_threshold": list(gc.get_threshold()),
+            "jit": jit_status(),
+            "python_jit_env": os.environ.get("PYTHON_JIT"),
         }
         if traced is not None:
             output.update(traced)

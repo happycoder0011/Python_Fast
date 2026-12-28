@@ -1,0 +1,13 @@
+diff --git a/Python/optimizer.c b/Python/optimizer.c
+--- a/Python/optimizer.c
++++ b/Python/optimizer.c
+@@ -1632,8 +1632,7 @@ int effective_trace_length(_PyUOpInstruction *buffer, int length)
+             return i+1-nop_count;
+         }
+     }
+-    Py_FatalError("No terminating instruction");
+-    Py_UNREACHABLE();
++    return length - nop_count;
+ }
+ #endif
+ 

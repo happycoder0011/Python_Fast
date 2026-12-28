@@ -1,136 +1,95 @@
 # Python Runtime Lab
 
-A small lab for experimenting with CPython memory management and object lifetimes while keeping Python syntax unchanged. The untouched interpreter is kept separate from the editable one, so every change can be compared against the same baseline.
+A reproducible CPython optimization laboratory for measuring, instrumenting, profiling, and experimenting on CPython internals while preserving Python semantics. Every candidate change is evaluated against the **fully optimized existing CPython 3.15 build** (PGO + ThinLTO + tail-calling interpreter, with and without the experimental JIT).
 
-This is the initial harness. It contains only a smoke workload; the actual experiment has not been chosen yet.
+See [docs/optimization-strategy.md](docs/optimization-strategy.md) for the objective function, constraints, methodology, and primary-source verification, and [results/reports/baseline-report.md](results/reports/baseline-report.md) for the Phase 1–3 measured baseline and profiling findings.
 
 ## Setup
 
-Requirements: Git, a C compiler, make, and Python 3.9 or newer to run the setup scripts. The harness itself uses only the Python standard library. No GPU is needed.
+Requirements: Git, Clang 21 + LLVM 21 (for tail-call interpreter and JIT stencil generation), `make`, `pkg-config`, and Python 3.9+ to run the harness scripts. The harness itself uses only the Python standard library. No GPU is needed.
 
-**macOS**
+**macOS (Apple Silicon / Intel)**
 
 ```bash
 xcode-select --install
-# Optional, for additional standard-library modules:
-brew install openssl@3 libffi sqlite xz pkg-config
+brew install llvm@21 openssl@3 libffi sqlite xz pkg-config
 ```
 
-**Debian / Ubuntu**
+**Debian / Ubuntu (Linux)**
 
 ```bash
+# Install LLVM 21 + Clang 21 + lld-21 + PGO runtime (e.g. via apt.llvm.org)
 sudo apt-get install build-essential pkg-config zlib1g-dev libffi-dev \
-  libbz2-dev liblzma-dev libsqlite3-dev libssl-dev
+  libbz2-dev liblzma-dev libsqlite3-dev libssl-dev \
+  clang-21 llvm-21 lld-21 libclang-rt-21-dev linux-perf
 ```
 
-**Build**
+**Build CPython 3.15.3 baseline configurations**
 
 ```bash
-bash scripts/build.sh both
+bash scripts/build.sh all
 ```
 
-The first build downloads the CPython version pinned in `cpython.version` (v3.14.11) into `./cpython`. It builds an untouched baseline in two configurations:
+This fetches the pinned CPython release (`cpython.version`, `v3.15.3`) into `./cpython` and builds four out-of-tree configurations under `.builds/` (measured on 8-core x86-64 Linux):
 
-- `.builds/baseline-release/`: optimized interpreter for performance measurements.
-- `.builds/baseline-debug/`: `--with-pydebug` interpreter for correctness checks.
+- `baseline-release`: PGO + ThinLTO + tail-call interpreter, `--enable-experimental-jit=no` (~3.6 min, ~501 MiB).
+- `baseline-jit`: identical PGO + ThinLTO + tail-call flags, `--enable-experimental-jit=yes` (~4.1 min, ~524 MiB). Supports both `PYTHON_JIT=1` and `PYTHON_JIT=0`.
+- `baseline-debug`: `--with-pydebug --enable-experimental-jit=yes` (~4.9 min, ~327 MiB) for correctness checks.
+- `baseline-pystats`: `--enable-pystats --enable-experimental-jit=yes` (~1.4 min, ~265 MiB) built from a separate `.cpython-pystats` worktree with tracked instrumentation patches in `patches/instrumentation/` so timing builds stay untouched.
 
-Use `bash scripts/build.sh release` to build only the release interpreter and save disk space. Set `JOBS=4` to limit parallel compilation. Both configurations together use roughly 1 GB including source. Nothing is installed globally. To change compiler flags, delete the relevant directory under `.builds/` and rebuild with, for example, `CFLAGS="-O2" bash scripts/build.sh release`.
+To save disk space on macOS or smaller machines, build individual modes such as `bash scripts/build.sh release jit`. Set `JOBS=4` to limit parallel jobs.
 
 ## Run
 
 ```bash
+# Smoke checks & unit tests
 bash scripts/benchmark.sh smoke
 bash scripts/benchmark.sh smoke-debug
 python3 -m unittest discover -s tests -v
-bash scripts/benchmark.sh --list
-```
 
-Override the size or number of repetitions:
+# Phase 3 baseline suite & A/A noise check
+bash scripts/benchmark.sh aa-noise
+bash scripts/benchmark.sh baseline-suite
 
-```bash
-bash scripts/benchmark.sh smoke --n 100000 --repeats 7
-```
+# Objective function scoring (J = w1*T + w2*M + w3*L + w4*C)
+python3 scripts/score.py results/raw/baseline-suite-*.json --weights general --epsilon 0.02
 
-Each run saves a JSON file in `results/raw/`. Compare saved files with:
+# Phase 2 instrumentation (Py_STATS + hardware PMU probe)
+python3 scripts/instrument.py bench_nbody target_alloc_short --jit both
 
-```bash
-python3 scripts/compare.py results/raw/first.json results/raw/second.json
+# Phase 3 sampling profiler (perf cpu-clock breakdown + Amdahl bounds)
+python3 scripts/profile_perf.py bench_nbody target_alloc_short --runtime baseline-release
 ```
 
 ## Layout
 
 ```text
 python-runtime-lab/
-├── cpython.version          Pinned upstream CPython tag and commit
-├── cpython/                 Editable CPython checkout (downloaded, ignored by this repo)
-├── .cpython-baseline/       Separate untouched checkout at the pinned commit (ignored)
-├── .builds/                 Out-of-tree interpreter builds and allocator extensions (ignored)
-├── experiments/             JSON experiment definitions; start here
-├── benchmarks/              Workloads; smoke.py is the minimal example
-├── allocators/
-│   ├── baseline/            C wrapper that forwards to the existing allocator and counts calls
-│   ├── arena/               Reserved for future experiments
-│   └── custom/              Reserved for future experiments
-├── instrumentation/         Notes on memory and GC measurement
-├── results/                 Generated JSON results (ignored)
+├── cpython.version             Pinned upstream CPython tag and commit (v3.15.3)
+├── docs/
+│   └── optimization-strategy.md  Strategy, objective function, primary-source verification
+├── patches/
+│   └── instrumentation/        Tracked patches applied only to pystats builds
+├── experiments/                JSON experiment definitions (smoke, aa-noise, baseline-suite)
+├── benchmarks/                 6 general (bench_*) + 5 targeted (target_*) + smoke workloads
+├── allocators/                 Optional C allocator hook wrappers (PYMEM_DOMAIN_OBJ)
+├── instrumentation/            Notes on Py_STATS, perf, and optional tools
+├── results/
+│   ├── raw/                    Ignored raw JSON outputs
+│   └── reports/                Committed analysis reports (baseline-report.md)
 ├── scripts/
-│   ├── build.sh / build.py  Fetch and build CPython
-│   ├── benchmark.sh         Run an experiment
-│   ├── run.py               Experiment runner
-│   ├── worker.py            Measurements inside an isolated process
-│   └── compare.py           Compare saved results
-└── tests/                   Harness tests
+│   ├── build.sh / build.py     Fetch and build CPython configurations
+│   ├── benchmark.sh / run.py   Isolated multi-process benchmark runner
+│   ├── worker.py               Single-process timing & tracemalloc/GC worker
+│   ├── score.py                Constrained multi-objective scorer (J + epsilon gate)
+│   ├── instrument.py           Phase 2 Py_STATS & hardware PMU collector
+│   ├── profile_perf.py         Phase 3 perf sampling & Amdahl upper-bound analyzer
+│   └── compare.py              Side-by-side comparison of saved result files
+└── tests/                      Harness and scorer unit tests
 ```
 
-CPython is a pinned upstream dependency rather than a Git submodule, so a normal clone of this repository stays small. The build script fetches it automatically.
+## Adding an Experiment or CPython Modification
 
-## Adding an experiment
-
-1. Copy `benchmarks/smoke.py` to a new file such as `benchmarks/short_lived.py`. Implement:
-   - `prepare(n)`: optional setup excluded from measurement; returns the input for `run`.
-   - `run(state)`: the measured workload; returns a JSON-serializable result.
-   - `verify(result, n)`: raises an error if the result is wrong.
-2. Copy `experiments/smoke.json` to `experiments/my_experiment.json` and edit it.
-3. Run `bash scripts/benchmark.sh my_experiment`.
-
-The first variant is the control used to calculate speedups. A variant supports:
-
-| Field | Meaning |
-|---|---|
-| `name` | Unique label for the variant |
-| `runtime` | `baseline-release`, `baseline-debug`, `experimental-release`, `experimental-debug`, or a path containing `/` to another interpreter (for example PyPy) |
-| `malloc` | `default`, `malloc`, `pymalloc`, `mimalloc`, or their debug variants |
-| `gc` | `default` or `disabled` (disabling cyclic GC is only for diagnosis) |
-| `gc_threshold` | List of one to three integers passed to `gc.set_threshold` |
-| `allocator` | Directory name under `allocators/` containing `allocator.c` |
-
-Experiment-level fields are `description`, `workloads`, `n`, `repeats`, `warmup`, `profile`, and `variants`.
-
-## Changing the allocator or CPython
-
-**Allocator wrapper (easier starting point).** Copy `allocators/baseline/allocator.c` to `allocators/custom/allocator.c`, edit it, and set `"allocator": "custom"` in a variant. The runner compiles it automatically for the selected interpreter. The extension must export the module `lab_allocator` with `install()`, `uninstall()`, and `stats()`. Because it is installed after interpreter startup, it must forward to the existing allocator, and it must be thread-safe.
-
-**CPython internals.** Edit `./cpython`, which starts on the local branch `memory-runtime-experiments`, then build:
-
-```bash
-bash scripts/build.sh both --experimental
-```
-
-Set a variant's `runtime` to `experimental-release` or `experimental-debug`. The baseline remains unchanged. Save any CPython changes you want to keep in this repository as a patch, for example:
-
-```bash
-mkdir -p patches
-git -C cpython diff > patches/my-change.patch
-```
-
-Relevant source files in the pinned version: `Objects/obmalloc.c`, `Objects/object.c`, `Modules/gcmodule.c`, `Python/gc.c`, `Include/object.h`, and `Include/internal/pycore_object.h`.
-
-## Measurements
-
-Every repetition starts a fresh interpreter process. The runner clears inherited `PYTHON*` environment variables, fixes the hash seed, warms up the workload, and rotates the order of variants. It checks each result and fails if variants disagree.
-
-- **Timing runs** record wall-clock time, CPU time, peak RSS of the whole process, and GC collection counts.
-- **A separate profiled run** records tracemalloc peak and current memory and GC pause times, so profiling overhead does not affect the timing results.
-- Results also include machine details, Python version, compiler flags, CPython commit, and hashes of workloads and allocators.
-
-See [instrumentation/README.md](instrumentation/README.md) for limitations and optional profiling tools. The smoke workload is only a setup check; its numbers should not be used to draw performance conclusions.
+- **New workload**: copy `benchmarks/smoke.py` with `prepare(n)`, `run(state)`, and `verify(result, n)`, then add an experiment JSON in `experiments/`.
+- **Variant fields**: `name`, `runtime` (`baseline-*`, `experimental-*`, or interpreter path), `jit` (`default`|`on`|`off`), `malloc`, `gc`, `gc_threshold`, `allocator`.
+- **CPython changes (Phase 4)**: edit `./cpython` (branch `optimization-experiments`), run `bash scripts/build.sh release jit debug --experimental`, compare against `baseline-*`, and save reusable changes under `patches/`.

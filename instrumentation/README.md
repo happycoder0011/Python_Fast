@@ -1,21 +1,23 @@
-# Instrumentation
+# Instrumentation & Profiling Notes
 
-The built-in harness uses only the Python standard library.
+## Phase 2: `scripts/instrument.py` (`Py_STATS`)
 
-- `peak_rss_bytes` is the peak resident memory of the entire worker process, including interpreter startup and warmup. It is not the memory used by the workload alone.
-- `traced_peak_bytes` and `traced_current_bytes` come from tracemalloc in a separate profiled process. They are not cumulative allocated bytes and do not represent total process memory.
-- `gc_time_ms` and `gc_max_pause_ms` are recorded only in the profiled run.
-- The counting wrapper in `allocators/baseline/` sees only calls through `PYMEM_DOMAIN_OBJ`. It does not count every Python object: CPython can reuse objects through internal free lists, and some allocations use other memory domains. Its counters also add overhead.
-- Hardware performance counters are not collected.
+- Uses a dedicated `baseline-pystats` build (`--enable-pystats --enable-experimental-jit=yes`) so instrumentation overhead never touches timing runs.
+- Calls `sys._stats_clear()`, `sys._stats_on()`, `sys._stats_off()`, and `sys._stats_dump()` strictly around `workload.run()`, excluding interpreter startup.
+- Collects: bytecode execution frequencies, PEP 659 specialization hit/miss/deopt rates, JIT compilation attempts/traces/executions/uops/code size, function-call counts, heap & freelist allocations/frees, mortal & immortal refcount operations, and GC stats.
+- Automatically probes Linux `perf stat -e cycles,instructions,cache-misses` and reports `available: false` when the host VM does not expose PMU hardware counters.
 
-## Optional tools
+## Phase 3: `scripts/profile_perf.py` (`perf` sampling)
 
-To try Memray, pyperf, or pyperformance later, create a separate environment for the release interpreter:
+- Uses `perf record -e cpu-clock -F 997` (software clock sampling, works in VMs without PMU hardware counters) and `perf report --stdio --no-children` (self-time so buckets sum to 100%).
+- Classifies symbols into: `interpreter_dispatch`, `dynamic_type_checks`, `function_calls`, `object_allocation`, `reference_counting`, `garbage_collection`, `actual_computation`, and `other_unclassified`, and computes Amdahl 2x and $\infty$x upper bounds.
+- **Caveats**: CPython inlines `Py_INCREF`/`Py_DECREF`, fast-path type checks, and inlined Python frame pushes inside `_PyEval_EvalFrameDefault` / `_TAIL_CALL_*`. In JIT mode, anonymous JIT code pages appear in `other_unclassified` unless a `perf-<pid>.map` symbol map is enabled.
+
+## Optional External Tools
+
+For Memray, `pyperf`, or the full upstream `pyperformance` suite, install into an isolated venv:
 
 ```bash
 uv venv --python .builds/baseline-release/python .venv
-uv pip install --python .venv/bin/python memray pyperf
-.venv/bin/memray run --output results/reports/smoke.memray -c "import sys; sys.path.insert(0, 'benchmarks'); import smoke; smoke.run(20000)"
+uv pip install --python .venv/bin/python memray pyperf pyperformance
 ```
-
-pyperformance can be installed the same way for broader application benchmarks. Keep profiling runs separate from performance measurements.

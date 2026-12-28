@@ -1,0 +1,35 @@
+{
+  "description": "Phase 3 baseline: fully optimized CPython 3.15.3 standard release vs JIT-off vs JIT-on across 6 general and 5 targeted workloads.",
+  "workloads": [
+    "bench_nbody",
+    "bench_spectral_norm",
+    "bench_fannkuch",
+    "bench_richards",
+    "bench_json_roundtrip",
+    "bench_regex_parse",
+    "target_calls",
+    "target_alloc_short",
+    "target_dynamic_dispatch",
+    "target_recursion",
+    "target_compute"
+  ],
+  "repeats": 5,
+  "warmup": 2,
+  "profile": true,
+  "variants": [
+    {
+      "name": "release",
+      "runtime": "baseline-release"
+    },
+    {
+      "name": "jit-off",
+      "runtime": "baseline-jit",
+      "jit": "off"
+    },
+    {
+      "name": "jit-on",
+      "runtime": "baseline-jit",
+      "jit": "on"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "description": "A/A noise measurement: identical baseline-release interpreter run as two variants to quantify measurement noise.",
+  "workloads": [
+    "bench_nbody",
+    "bench_spectral_norm",
+    "bench_fannkuch",
+    "bench_richards",
+    "bench_json_roundtrip",
+    "bench_regex_parse",
+    "target_calls",
+    "target_alloc_short",
+    "target_dynamic_dispatch",
+    "target_recursion",
+    "target_compute"
+  ],
+  "repeats": 5,
+  "warmup": 2,
+  "profile": false,
+  "variants": [
+    {
+      "name": "release-a",
+      "runtime": "baseline-release"
+    },
+    {
+      "name": "release-b",
+      "runtime": "baseline-release"
+    }
+  ]
+}

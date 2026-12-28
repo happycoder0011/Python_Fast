@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import run  # noqa: E402
+import score  # noqa: E402
 
 
 class HarnessTests(unittest.TestCase):
@@ -30,7 +31,7 @@ class HarnessTests(unittest.TestCase):
         path.write_text(json.dumps(data))
         return path
 
-    def test_smoke(self):
+    def test_smoke_and_scoring(self):
         p = self.invoke("smoke", "--repeats", "1")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         files = list((self.directory / "results").glob("*.json"))
@@ -43,11 +44,44 @@ class HarnessTests(unittest.TestCase):
             self.assertIsNotNone(summary["profile"])
         wrapped = next(s for s in report["summary"] if s["variant"] == "passthrough")
         self.assertGreaterEqual(wrapped["allocator_calls"]["malloc_calls"], wrapped["n"])
+
         compare = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "compare.py"), str(files[0])],
             text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         )
         self.assertEqual(compare.returncode, 0, compare.stderr)
+
+        sc = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "score.py"), str(files[0]), "--json"],
+            text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        self.assertEqual(sc.returncode, 0, sc.stderr)
+        scored = json.loads(sc.stdout)
+        self.assertEqual(len(scored["scores"]), 4)
+        self.assertAlmostEqual(scored["scores"][0]["J"], 1.0, places=3)
+
+    def test_score_constraint_violation(self):
+        fake = {
+            "summary": [
+                {
+                    "workload": "w1", "variant": "ctrl",
+                    "execution_time_ms": {"median": 10.0, "p95": 11.0, "max": 12.0},
+                    "cold_time_ms": {"median": 10.0},
+                    "peak_rss_bytes": 1000,
+                },
+                {
+                    "workload": "w1", "variant": "slow",
+                    "execution_time_ms": {"median": 11.0, "p95": 12.0, "max": 13.0},
+                    "cold_time_ms": {"median": 11.0},
+                    "peak_rss_bytes": 1000,
+                },
+            ],
+            "runs": [],
+        }
+        res = score.score_report(fake, score.PRESETS["general"], epsilon=0.02)
+        self.assertTrue(res[0]["passes_constraints"])
+        self.assertFalse(res[1]["passes_constraints"])
+        self.assertAlmostEqual(res[1]["worst_slowdown_pct"], 10.0, places=2)
 
     @unittest.skipUnless(
         any((ROOT / ".builds" / "baseline-debug" / name).exists() for name in ("python", "python.exe")),
@@ -56,6 +90,23 @@ class HarnessTests(unittest.TestCase):
     def test_debug_smoke(self):
         p = self.invoke("smoke-debug")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+    @unittest.skipUnless(
+        any((ROOT / ".builds" / "baseline-pystats" / name).exists() for name in ("python", "python.exe")),
+        "pystats interpreter is not built",
+    )
+    def test_pystats_instrumentation(self):
+        out = self.directory / "inst.json"
+        p = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "instrument.py"), "smoke",
+             "--jit", "off", "--n", "1000", "--output", str(out)],
+            cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        data = json.loads(out.read_text())
+        s = data["workloads"]["smoke"]["jit_off"]
+        self.assertGreater(s["total_bytecodes"], 0)
+        self.assertIn("hardware_counters", data)
 
     def test_rejects_unknown_fields(self):
         path = self.write_experiment({

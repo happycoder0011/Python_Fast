@@ -1,8 +1,8 @@
 /cpython/
 /.cpython-baseline/
+/.cpython-pystats/
 /.builds/
 /results/raw/*
-/results/reports/*
 /results/comparisons/*
 !/results/**/.gitkeep
 __pycache__/
@@ -13,3 +13,4 @@ __pycache__/
 .DS_Store
 *.memray
 *.bin
+perf.data*
