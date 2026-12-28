@@ -1,0 +1,26 @@
+{
+  "description": "Correctness smoke check on the debug interpreter.",
+  "workloads": [
+    "smoke"
+  ],
+  "n": 2000,
+  "repeats": 1,
+  "warmup": 1,
+  "profile": true,
+  "variants": [
+    {
+      "name": "debug",
+      "runtime": "baseline-debug"
+    },
+    {
+      "name": "debug-passthrough",
+      "runtime": "baseline-debug",
+      "allocator": "baseline"
+    },
+    {
+      "name": "debug-gc-disabled",
+      "runtime": "baseline-debug",
+      "gc": "disabled"
+    }
+  ]
+}

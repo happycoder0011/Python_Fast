@@ -1,0 +1,15 @@
+/cpython/
+/.cpython-baseline/
+/.builds/
+/results/raw/*
+/results/reports/*
+/results/comparisons/*
+!/results/**/.gitkeep
+__pycache__/
+*.py[cod]
+*.so
+*.dylib
+.venv/
+.DS_Store
+*.memray
+*.bin

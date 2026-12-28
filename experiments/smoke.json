@@ -1,0 +1,31 @@
+{
+  "description": "Minimal check that the build, allocator hooks, measurement, and result recording work. Not a research benchmark.",
+  "workloads": [
+    "smoke"
+  ],
+  "n": 20000,
+  "repeats": 3,
+  "warmup": 1,
+  "profile": true,
+  "variants": [
+    {
+      "name": "baseline",
+      "runtime": "baseline-release"
+    },
+    {
+      "name": "malloc",
+      "runtime": "baseline-release",
+      "malloc": "malloc"
+    },
+    {
+      "name": "mimalloc",
+      "runtime": "baseline-release",
+      "malloc": "mimalloc"
+    },
+    {
+      "name": "passthrough",
+      "runtime": "baseline-release",
+      "allocator": "baseline"
+    }
+  ]
+}
