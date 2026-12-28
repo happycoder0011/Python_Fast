@@ -135,9 +135,10 @@ def parse_pystats_file(path):
     for k, v in raw.items():
         if v == 0:
             continue
-        if k.startswith("Optimization ") or k.startswith("JIT ") or "trace" in k.lower() or "uop" in k.lower() or "executor" in k.lower():
-            m1 = re.fullmatch(r"uop\[([^\]]+)\]\.execution_count", k)
-            m2 = re.fullmatch(r"uop\[([^\]]+)\]\.miss", k)
+        if (k.startswith("Optimization ") or k.startswith("JIT ") or k.startswith("Optimizer ")
+                or k.startswith("Side exit ") or "trace" in k.lower() or "uop" in k.lower() or "executor" in k.lower()):
+            m1 = re.fullmatch(r"uops?\[([^\]]+)\]\.execution_count", k)
+            m2 = re.fullmatch(r"uops?\[([^\]]+)\]\.(?:specialization\.)?miss", k)
             if m1:
                 uop_exec[m1.group(1)] = v
             elif m2:
@@ -172,6 +173,31 @@ def parse_pystats_file(path):
             "summary": jit,
             "total_uops_executed": sum(uop_exec.values()),
             "total_uop_misses": sum(uop_miss.values()),
+            "trace_counters": {
+                "trace_entries": jit.get("Optimization traces executed", 0),
+                "traces_created": jit.get("Optimization traces created", 0),
+                "attempts": jit.get("Optimization attempts", 0),
+                "uops_executed": jit.get("Optimization uops executed", 0),
+                "avg_uops_per_entry": round(
+                    jit.get("Optimization uops executed", 0) / jit["Optimization traces executed"], 2
+                ) if jit.get("Optimization traces executed", 0) > 0 else 0.0,
+                "side_exits_exit_trace": sum(c for u, c in uop_exec.items() if u.startswith("_EXIT_TRACE")),
+                "side_exits_cold_exit": sum(c for u, c in uop_exec.items() if u.startswith("_COLD_EXIT")),
+                "side_exits_cold_dynamic_exit": sum(c for u, c in uop_exec.items() if u.startswith("_COLD_DYNAMIC_EXIT")),
+                "side_exits_deopt": sum(c for u, c in uop_exec.items() if u.startswith("_DEOPT")),
+                "side_exit_zero_progress": jit.get("Side exit zero progress", 0),
+                "side_exit_deep_chain": jit.get("Side exit deep chain", 0),
+                "jit_compile_time_ns": jit.get("JIT compile time ns", 0),
+                "optimizer_time_ns": jit.get("Optimizer time ns", 0),
+                "optimizer_attempts": jit.get("Optimization optimizer attempts", 0),
+                "optimizer_successes": jit.get("Optimization optimizer successes", 0),
+                "jit_code_size": jit.get("JIT code size", 0),
+                "jit_total_memory_size": jit.get("JIT total memory size", 0),
+                "top_guard_misses": [
+                    {"uop": u, "misses": c}
+                    for u, c in sorted(uop_miss.items(), key=lambda kv: kv[1], reverse=True)[:8]
+                ],
+            },
             "top_uops": [
                 {"uop": u, "count": c}
                 for u, c in sorted(uop_exec.items(), key=lambda kv: kv[1], reverse=True)[:10]

@@ -1,0 +1,95 @@
+diff --git a/Include/cpython/pystats.h b/Include/cpython/pystats.h
+index 1111111..2222222 100644
+--- a/Include/cpython/pystats.h
++++ b/Include/cpython/pystats.h
+@@ -168,6 +168,11 @@ typedef struct _optimization_stats {
+     uint64_t jit_padding_size;
+     uint64_t jit_freed_memory_size;
+     uint64_t trace_total_memory_hist[_Py_UOP_HIST_SIZE];
++    // Phase 4A trace-level diagnostic counters (Py_STATS only)
++    uint64_t jit_compile_time_ns;
++    uint64_t optimizer_time_ns;
++    uint64_t side_exit_zero_progress;
++    uint64_t side_exit_deep_chain;
+ } OptimizationStats;
+ 
+ typedef struct _rare_event_stats {
+diff --git a/Python/optimizer.c b/Python/optimizer.c
+index 1111111..2222222 100644
+--- a/Python/optimizer.c
++++ b/Python/optimizer.c
+@@ -1179,6 +1179,18 @@ _PyJit_TryInitializeTracing(
+         return 0;
+     }
+     PyCodeObject *code = _PyFrame_GetCode(frame);
++#ifdef Py_STATS
++    if (exit != NULL && current_executor != NULL) {
++        if (current_executor->vm_data.code == code &&
++            exit->target == current_executor->trace[0].target)
++        {
++            OPT_STAT_INC(side_exit_zero_progress);
++        }
++        if (!exit->is_control_flow && chain_depth >= 2) {
++            OPT_STAT_INC(side_exit_deep_chain);
++        }
++    }
++#endif
+ #ifdef Py_DEBUG
+     char *python_lltrace = Py_GETENV("PYTHON_LLTRACE");
+     int lltrace = 0;
+@@ -1609,10 +1621,20 @@ make_executor_from_uops(_PyUOpInstruction *buffer, int length, const _PyBloomFil
+     // This is initialized to false so we can prevent the executor
+     // from being immediately detected as cold and invalidated.
+     executor->vm_data.cold = false;
++#ifdef Py_STATS
++    PyTime_t _jit_t0 = 0, _jit_t1 = 0;
++    (void)PyTime_PerfCounterRaw(&_jit_t0);
++#endif
+     if (_PyJIT_Compile(executor, executor->trace, length)) {
+         Py_DECREF(executor);
+         return NULL;
+     }
++#ifdef Py_STATS
++    (void)PyTime_PerfCounterRaw(&_jit_t1);
++    if (_jit_t1 > _jit_t0) {
++        OPT_STAT_ADD(jit_compile_time_ns, (uint64_t)(_jit_t1 - _jit_t0));
++    }
++#endif
+ #endif
+     return executor;
+ }
+@@ -1707,9 +1729,19 @@ uop_optimize(
+     _Py_BloomFilter_Init(&dependencies);
+     if (!is_noopt) {
+         _PyUOpInstruction *output = &_tstate->jit_tracer_state->uop_array[UOP_MAX_TRACE_LENGTH];
++#ifdef Py_STATS
++        PyTime_t _opt_t0 = 0, _opt_t1 = 0;
++        (void)PyTime_PerfCounterRaw(&_opt_t0);
++#endif
+         length = _Py_uop_analyze_and_optimize(
+             _tstate, buffer, length, curr_stackentries,
+             output, &dependencies);
++#ifdef Py_STATS
++        (void)PyTime_PerfCounterRaw(&_opt_t1);
++        if (_opt_t1 > _opt_t0) {
++            OPT_STAT_ADD(optimizer_time_ns, (uint64_t)(_opt_t1 - _opt_t0));
++        }
++#endif
+ 
+         if (length <= 0) {
+             return length;
+diff --git a/Python/pystats.c b/Python/pystats.c
+index 1111111..2222222 100644
+--- a/Python/pystats.c
++++ b/Python/pystats.c
+@@ -330,6 +330,10 @@ print_optimization_stats(FILE *out, OptimizationStats *stats)
+     fprintf(out, "JIT padding size: %" PRIu64 "\n", stats->jit_padding_size);
+     fprintf(out, "JIT freed memory size: %" PRIu64 "\n", stats->jit_freed_memory_size);
+ 
++    fprintf(out, "JIT compile time ns: %" PRIu64 "\n", stats->jit_compile_time_ns);
++    fprintf(out, "Optimizer time ns: %" PRIu64 "\n", stats->optimizer_time_ns);
++    fprintf(out, "Side exit zero progress: %" PRIu64 "\n", stats->side_exit_zero_progress);
++    fprintf(out, "Side exit deep chain: %" PRIu64 "\n", stats->side_exit_deep_chain);
+     print_histogram(out, "Trace total memory size", stats->trace_total_memory_hist);
+ }
+ #endif

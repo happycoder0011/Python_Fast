@@ -322,7 +322,13 @@ def run_experiment(name, n=None, repeats=None, output_dir=None, timeout=300):
         allocator_path = None
         if v.get("allocator"):
             allocator_path = str(build_allocator(v["allocator"], python, runtimes[rt]))
-        prepared[v["name"]] = (python, allocator_path)
+        profile_allocator_path = allocator_path
+        if profile_allocator_path is None and exp["profile"] and (ROOT / "allocators" / "baseline" / "allocator.c").is_file():
+            try:
+                profile_allocator_path = str(build_allocator("baseline", python, runtimes[rt]))
+            except LabError:
+                profile_allocator_path = None
+        prepared[v["name"]] = (python, allocator_path, profile_allocator_path)
         if runtimes[rt]["debug"]:
             print(
                 f"Note: variant '{v['name']}' uses a debug interpreter; use it for correctness, not performance.",
@@ -340,7 +346,8 @@ def run_experiment(name, n=None, repeats=None, output_dir=None, timeout=300):
 
             def one(v, mode, repetition):
                 nonlocal reference
-                python, allocator_path = prepared[v["name"]]
+                python, allocator_path, profile_allocator_path = prepared[v["name"]]
+                effective_allocator = profile_allocator_path if mode == "profile" else allocator_path
                 request_path = tmpdir / "request.json"
                 result_path = tmpdir / "result.json"
                 if result_path.exists():
@@ -351,7 +358,7 @@ def run_experiment(name, n=None, repeats=None, output_dir=None, timeout=300):
                     "variant": v,
                     "mode": mode,
                     "warmup": exp["warmup"],
-                    "allocator_path": allocator_path,
+                    "allocator_path": effective_allocator,
                     "output": str(result_path),
                 }
                 request_path.write_text(json.dumps(request))
@@ -415,6 +422,7 @@ def run_experiment(name, n=None, repeats=None, output_dir=None, timeout=300):
                     "cold_time_ms": summarize([r["cold_time_ms"] for r in timing]),
                     "cpu_time_ms": summarize([r["cpu_time_ms"] for r in timing]),
                     "peak_rss_bytes": statistics.median(r["peak_rss_bytes"] for r in timing),
+                    "delta_rss_bytes": statistics.median(r.get("delta_rss_bytes", 0) for r in timing),
                     "gc_collections": statistics.median(r["gc_collections"] for r in timing),
                     "profile": profiles[0] if profiles else None,
                 }

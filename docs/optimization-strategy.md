@@ -104,3 +104,7 @@ Before starting Phase 1, we checked key statements from the initial strategy not
   1. **Status**: PEP 836 (*JIT Go Brrr: The Path to a Supported JIT Compiler for CPython*, created 2026-07-02, targeting 3.16) is **Withdrawn** (resolution date: **2026-10-19**).
   2. **Actual proposal**: It proposed a 2.5-year governance and milestone roadmap for promoting the JIT to supported status—with a minimum performance bar of **$\ge 20\%$ geometric mean speedup** on `pyperformance` for the JIT + free-threaded build vs. the non-JIT free-threaded build by Python 3.17b1.
   3. **Architectural change**: In Year 1 it proposed evolving **only the frontend** from trace recording to a **method-based** frontend, explicitly keeping the IR, middle-end optimizer, and Copy-and-Patch backend almost unchanged from CPython 3.15, alongside free-threading compatibility, native/Python profiler & debugger support, and a reproducible distribution story.
+
+## 9. Phase 4 Roadmap
+
+See [phase-4-roadmap.md](phase-4-roadmap.md) for the refined Phase 4 plan and [../results/reports/phase-4a-report.md](../results/reports/phase-4a-report.md) for the Phase 4A results.

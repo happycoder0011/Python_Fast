@@ -1,6 +1,6 @@
 """Targeted workload: heavy small-function call and frame overhead."""
 
-DEFAULT_N = 150000
+DEFAULT_N = 700000
 
 
 def leaf_a(x, y):

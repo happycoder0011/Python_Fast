@@ -22,6 +22,18 @@ def load(name, path):
     return module
 
 
+def current_rss():
+    if sys.platform.startswith("linux"):
+        try:
+            with open("/proc/self/status", encoding="ascii") as f:
+                for line in f:
+                    if line.startswith("VmRSS:"):
+                        return int(line.split()[1]) * 1024
+        except OSError:
+            pass
+    return peak_rss()
+
+
 def peak_rss():
     if sys.platform.startswith("linux"):
         try:
@@ -131,6 +143,7 @@ def main():
             gc.callbacks.append(on_gc)
             tracemalloc.start()
 
+        rss_before = current_rss()
         cpu_start = time.process_time_ns()
         wall_start = time.perf_counter_ns()
         result = workload.run(state)
@@ -146,6 +159,7 @@ def main():
             traced = {"traced_peak_bytes": peak, "traced_current_bytes": current}
 
         after_stats = gc.get_stats()
+        rss_after = current_rss()
         rss = peak_rss()
         workload.verify(result, n)
 
@@ -160,6 +174,9 @@ def main():
             "cold_time_ms": cold_time_ms,
             "cpu_time_ms": (cpu_end - cpu_start) / 1e6,
             "peak_rss_bytes": rss,
+            "rss_before_bytes": rss_before,
+            "rss_after_bytes": rss_after,
+            "delta_rss_bytes": max(0, rss_after - rss_before),
             "gc_collections": sum(a["collections"] - b["collections"] for a, b in zip(after_stats, before_stats)),
             "gc_collected_objects": sum(a["collected"] - b["collected"] for a, b in zip(after_stats, before_stats)),
             "gc_uncollectable": sum(a["uncollectable"] - b["uncollectable"] for a, b in zip(after_stats, before_stats)),
@@ -173,9 +190,12 @@ def main():
             output["gc_time_ms"] = sum(pauses)
             output["gc_max_pause_ms"] = max(pauses, default=0.0)
         if allocator:
-            output["allocator_calls"] = {
+            delta_alloc = {
                 key: alloc_after[key] - alloc_before[key] for key in alloc_after
             }
+            output["allocator_calls"] = delta_alloc
+            if "bytes_allocated" in delta_alloc:
+                output["alloc_volume_bytes"] = delta_alloc["bytes_allocated"]
         Path(request["output"]).write_text(json.dumps(output))
     finally:
         if allocator:

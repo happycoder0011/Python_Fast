@@ -1,7 +1,7 @@
 """General benchmark (pyperformance-style): JSON serialization and parsing."""
 import json
 
-DEFAULT_N = 150
+DEFAULT_N = 450
 
 
 def prepare(n):

@@ -1,0 +1,46 @@
+{
+  "description": "Phase 4A apples-to-apples comparison: baseline-release, baseline-jit (off/on), experimental-jit (off/on) across 11 lengthened workloads (9 repeats).",
+  "workloads": [
+    "bench_nbody",
+    "bench_spectral_norm",
+    "bench_fannkuch",
+    "bench_richards",
+    "bench_json_roundtrip",
+    "bench_regex_parse",
+    "target_calls",
+    "target_alloc_short",
+    "target_dynamic_dispatch",
+    "target_recursion",
+    "target_compute"
+  ],
+  "repeats": 9,
+  "warmup": 2,
+  "profile": true,
+  "variants": [
+    {
+      "name": "release",
+      "runtime": "baseline-release",
+      "jit": "off"
+    },
+    {
+      "name": "base-jit-off",
+      "runtime": "baseline-jit",
+      "jit": "off"
+    },
+    {
+      "name": "base-jit-on",
+      "runtime": "baseline-jit",
+      "jit": "on"
+    },
+    {
+      "name": "exp-jit-off",
+      "runtime": "experimental-jit",
+      "jit": "off"
+    },
+    {
+      "name": "exp-jit-on",
+      "runtime": "experimental-jit",
+      "jit": "on"
+    }
+  ]
+}
