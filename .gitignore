@@ -17,3 +17,5 @@ perf.data*
 .cpython-jit-perf/
 .cpython-experimental-pystats/
 .cpython-experimental-jit-perf/
+.cpython-fix/
+.cpython-fix-pystats/

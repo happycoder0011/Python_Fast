@@ -1,0 +1,41 @@
+{
+  "description": "Phase 4A follow-up: CPython 3.15.3 _GUARD_NOS_DICT_SUBSCRIPT / _GUARD_NOS_DICT_STORE_SUBSCRIPT guard fix (base-jit-off/on vs fix-jit-off/on) across 11 lengthened workloads (9 repeats).",
+  "workloads": [
+    "bench_nbody",
+    "bench_spectral_norm",
+    "bench_fannkuch",
+    "bench_richards",
+    "bench_json_roundtrip",
+    "bench_regex_parse",
+    "target_calls",
+    "target_alloc_short",
+    "target_dynamic_dispatch",
+    "target_recursion",
+    "target_compute"
+  ],
+  "repeats": 9,
+  "warmup": 2,
+  "profile": true,
+  "variants": [
+    {
+      "name": "base-jit-off",
+      "runtime": "baseline-jit",
+      "jit": "off"
+    },
+    {
+      "name": "base-jit-on",
+      "runtime": "baseline-jit",
+      "jit": "on"
+    },
+    {
+      "name": "fix-jit-off",
+      "runtime": ".builds/fix-jit/python",
+      "jit": "off"
+    },
+    {
+      "name": "fix-jit-on",
+      "runtime": ".builds/fix-jit/python",
+      "jit": "on"
+    }
+  ]
+}

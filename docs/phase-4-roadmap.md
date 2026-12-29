@@ -28,6 +28,8 @@ Therefore, we are **not** redesigning CPython's general-purpose allocator or cyc
    - Tracked CPython patch (`patches/0001-adaptive-trace-policy.patch`), auto-applied to experimental builds.
    - Rejects zero-progress side-exit trace chaining (detaching zero-progress chained executors and backing off the exit counter) and caps non-control-flow guard-failure side-exit chains so the JIT stops compiling and bouncing through unprofitable failing trace chains.
    - Evaluated apples-to-apples (`jit-off` vs `jit-on` within each binary, plus `experimental-jit` vs `baseline-jit`) across all 11 lengthened workloads with per-workload 95% confidence intervals, A/A control, and a noise-aware regression gate (alongside the raw 2% gate).
+5. **Upstream JIT dict-subscript guard fix follow-up**:
+   - Isolated fix in `patches/fixes/0001-dict-subscript-guard.patch` addressing CPython 3.15.3's `_GUARD_NOS_DICT_SUBSCRIPT` / `_GUARD_NOS_DICT_STORE_SUBSCRIPT` TOS-vs-NOS bug (upstream `python/cpython#158380` / PR `#158381`); full analysis and 11-workload results in [`results/reports/phase-4a-guard-fix.md`](../results/reports/phase-4a-guard-fix.md).
 
 ### Phase 4B — Escape Analysis & Allocation Elimination (Main Research Direction)
 - Teach the Tier 2 optimizer to identify temporary objects (e.g., short-lived lists, tuples, dicts, or simple instances) that **never escape** an optimized trace region.

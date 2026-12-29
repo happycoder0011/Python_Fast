@@ -1,0 +1,567 @@
+diff --git a/Include/internal/pycore_uop_ids.h b/Include/internal/pycore_uop_ids.h
+index e7c6faf..66ad8ed 100644
+--- a/Include/internal/pycore_uop_ids.h
++++ b/Include/internal/pycore_uop_ids.h
+@@ -213,29 +213,29 @@ extern "C" {
+ #define _GUARD_NOS_NULL 474
+ #define _GUARD_NOS_OVERFLOWED 475
+ #define _GUARD_NOS_TUPLE 476
+-#define _GUARD_NOS_TYPE_VERSION 477
+-#define _GUARD_NOS_UNICODE 478
+-#define _GUARD_NOT_EXHAUSTED_LIST 479
+-#define _GUARD_NOT_EXHAUSTED_RANGE 480
+-#define _GUARD_NOT_EXHAUSTED_TUPLE 481
+-#define _GUARD_THIRD_NULL 482
+-#define _GUARD_TOS_ANY_DICT 483
+-#define _GUARD_TOS_ANY_SET 484
+-#define _GUARD_TOS_DICT 485
+-#define _GUARD_TOS_FLOAT 486
+-#define _GUARD_TOS_FROZENDICT 487
+-#define _GUARD_TOS_FROZENSET 488
+-#define _GUARD_TOS_INT 489
+-#define _GUARD_TOS_IS_NONE 490
+-#define _GUARD_TOS_LIST 491
+-#define _GUARD_TOS_NOT_NULL 492
+-#define _GUARD_TOS_OVERFLOWED 493
+-#define _GUARD_TOS_SET 494
+-#define _GUARD_TOS_SLICE 495
+-#define _GUARD_TOS_TUPLE 496
+-#define _GUARD_TOS_UNICODE 497
+-#define _GUARD_TYPE 498
+-#define _GUARD_TYPE_ITER 499
++#define _GUARD_NOS_TYPE 477
++#define _GUARD_NOS_TYPE_VERSION 478
++#define _GUARD_NOS_UNICODE 479
++#define _GUARD_NOT_EXHAUSTED_LIST 480
++#define _GUARD_NOT_EXHAUSTED_RANGE 481
++#define _GUARD_NOT_EXHAUSTED_TUPLE 482
++#define _GUARD_THIRD_NULL 483
++#define _GUARD_TOS_ANY_DICT 484
++#define _GUARD_TOS_ANY_SET 485
++#define _GUARD_TOS_DICT 486
++#define _GUARD_TOS_FLOAT 487
++#define _GUARD_TOS_FROZENDICT 488
++#define _GUARD_TOS_FROZENSET 489
++#define _GUARD_TOS_INT 490
++#define _GUARD_TOS_IS_NONE 491
++#define _GUARD_TOS_LIST 492
++#define _GUARD_TOS_NOT_NULL 493
++#define _GUARD_TOS_OVERFLOWED 494
++#define _GUARD_TOS_SET 495
++#define _GUARD_TOS_SLICE 496
++#define _GUARD_TOS_TUPLE 497
++#define _GUARD_TOS_UNICODE 498
++#define _GUARD_TYPE 499
+ #define _GUARD_TYPE_VERSION 500
+ #define _GUARD_TYPE_VERSION_LOCKED 501
+ #define _HANDLE_PENDING_AND_DEOPT 502
+@@ -906,98 +906,98 @@ extern "C" {
+ #define _GUARD_NOS_TUPLE_r12 1118
+ #define _GUARD_NOS_TUPLE_r22 1119
+ #define _GUARD_NOS_TUPLE_r33 1120
+-#define _GUARD_NOS_TYPE_VERSION_r02 1121
+-#define _GUARD_NOS_TYPE_VERSION_r12 1122
+-#define _GUARD_NOS_TYPE_VERSION_r22 1123
+-#define _GUARD_NOS_TYPE_VERSION_r33 1124
+-#define _GUARD_NOS_UNICODE_r02 1125
+-#define _GUARD_NOS_UNICODE_r12 1126
+-#define _GUARD_NOS_UNICODE_r22 1127
+-#define _GUARD_NOS_UNICODE_r33 1128
+-#define _GUARD_NOT_EXHAUSTED_LIST_r02 1129
+-#define _GUARD_NOT_EXHAUSTED_LIST_r12 1130
+-#define _GUARD_NOT_EXHAUSTED_LIST_r22 1131
+-#define _GUARD_NOT_EXHAUSTED_LIST_r33 1132
+-#define _GUARD_NOT_EXHAUSTED_RANGE_r02 1133
+-#define _GUARD_NOT_EXHAUSTED_RANGE_r12 1134
+-#define _GUARD_NOT_EXHAUSTED_RANGE_r22 1135
+-#define _GUARD_NOT_EXHAUSTED_RANGE_r33 1136
+-#define _GUARD_NOT_EXHAUSTED_TUPLE_r02 1137
+-#define _GUARD_NOT_EXHAUSTED_TUPLE_r12 1138
+-#define _GUARD_NOT_EXHAUSTED_TUPLE_r22 1139
+-#define _GUARD_NOT_EXHAUSTED_TUPLE_r33 1140
+-#define _GUARD_THIRD_NULL_r03 1141
+-#define _GUARD_THIRD_NULL_r13 1142
+-#define _GUARD_THIRD_NULL_r23 1143
+-#define _GUARD_THIRD_NULL_r33 1144
+-#define _GUARD_TOS_ANY_DICT_r01 1145
+-#define _GUARD_TOS_ANY_DICT_r11 1146
+-#define _GUARD_TOS_ANY_DICT_r22 1147
+-#define _GUARD_TOS_ANY_DICT_r33 1148
+-#define _GUARD_TOS_ANY_SET_r01 1149
+-#define _GUARD_TOS_ANY_SET_r11 1150
+-#define _GUARD_TOS_ANY_SET_r22 1151
+-#define _GUARD_TOS_ANY_SET_r33 1152
+-#define _GUARD_TOS_DICT_r01 1153
+-#define _GUARD_TOS_DICT_r11 1154
+-#define _GUARD_TOS_DICT_r22 1155
+-#define _GUARD_TOS_DICT_r33 1156
+-#define _GUARD_TOS_FLOAT_r01 1157
+-#define _GUARD_TOS_FLOAT_r11 1158
+-#define _GUARD_TOS_FLOAT_r22 1159
+-#define _GUARD_TOS_FLOAT_r33 1160
+-#define _GUARD_TOS_FROZENDICT_r01 1161
+-#define _GUARD_TOS_FROZENDICT_r11 1162
+-#define _GUARD_TOS_FROZENDICT_r22 1163
+-#define _GUARD_TOS_FROZENDICT_r33 1164
+-#define _GUARD_TOS_FROZENSET_r01 1165
+-#define _GUARD_TOS_FROZENSET_r11 1166
+-#define _GUARD_TOS_FROZENSET_r22 1167
+-#define _GUARD_TOS_FROZENSET_r33 1168
+-#define _GUARD_TOS_INT_r01 1169
+-#define _GUARD_TOS_INT_r11 1170
+-#define _GUARD_TOS_INT_r22 1171
+-#define _GUARD_TOS_INT_r33 1172
+-#define _GUARD_TOS_IS_NONE_r01 1173
+-#define _GUARD_TOS_IS_NONE_r11 1174
+-#define _GUARD_TOS_IS_NONE_r22 1175
+-#define _GUARD_TOS_IS_NONE_r33 1176
+-#define _GUARD_TOS_LIST_r01 1177
+-#define _GUARD_TOS_LIST_r11 1178
+-#define _GUARD_TOS_LIST_r22 1179
+-#define _GUARD_TOS_LIST_r33 1180
+-#define _GUARD_TOS_NOT_NULL_r01 1181
+-#define _GUARD_TOS_NOT_NULL_r11 1182
+-#define _GUARD_TOS_NOT_NULL_r22 1183
+-#define _GUARD_TOS_NOT_NULL_r33 1184
+-#define _GUARD_TOS_OVERFLOWED_r01 1185
+-#define _GUARD_TOS_OVERFLOWED_r11 1186
+-#define _GUARD_TOS_OVERFLOWED_r22 1187
+-#define _GUARD_TOS_OVERFLOWED_r33 1188
+-#define _GUARD_TOS_SET_r01 1189
+-#define _GUARD_TOS_SET_r11 1190
+-#define _GUARD_TOS_SET_r22 1191
+-#define _GUARD_TOS_SET_r33 1192
+-#define _GUARD_TOS_SLICE_r01 1193
+-#define _GUARD_TOS_SLICE_r11 1194
+-#define _GUARD_TOS_SLICE_r22 1195
+-#define _GUARD_TOS_SLICE_r33 1196
+-#define _GUARD_TOS_TUPLE_r01 1197
+-#define _GUARD_TOS_TUPLE_r11 1198
+-#define _GUARD_TOS_TUPLE_r22 1199
+-#define _GUARD_TOS_TUPLE_r33 1200
+-#define _GUARD_TOS_UNICODE_r01 1201
+-#define _GUARD_TOS_UNICODE_r11 1202
+-#define _GUARD_TOS_UNICODE_r22 1203
+-#define _GUARD_TOS_UNICODE_r33 1204
+-#define _GUARD_TYPE_r01 1205
+-#define _GUARD_TYPE_r11 1206
+-#define _GUARD_TYPE_r22 1207
+-#define _GUARD_TYPE_r33 1208
+-#define _GUARD_TYPE_ITER_r02 1209
+-#define _GUARD_TYPE_ITER_r12 1210
+-#define _GUARD_TYPE_ITER_r22 1211
+-#define _GUARD_TYPE_ITER_r33 1212
++#define _GUARD_NOS_TYPE_r02 1121
++#define _GUARD_NOS_TYPE_r12 1122
++#define _GUARD_NOS_TYPE_r22 1123
++#define _GUARD_NOS_TYPE_r33 1124
++#define _GUARD_NOS_TYPE_VERSION_r02 1125
++#define _GUARD_NOS_TYPE_VERSION_r12 1126
++#define _GUARD_NOS_TYPE_VERSION_r22 1127
++#define _GUARD_NOS_TYPE_VERSION_r33 1128
++#define _GUARD_NOS_UNICODE_r02 1129
++#define _GUARD_NOS_UNICODE_r12 1130
++#define _GUARD_NOS_UNICODE_r22 1131
++#define _GUARD_NOS_UNICODE_r33 1132
++#define _GUARD_NOT_EXHAUSTED_LIST_r02 1133
++#define _GUARD_NOT_EXHAUSTED_LIST_r12 1134
++#define _GUARD_NOT_EXHAUSTED_LIST_r22 1135
++#define _GUARD_NOT_EXHAUSTED_LIST_r33 1136
++#define _GUARD_NOT_EXHAUSTED_RANGE_r02 1137
++#define _GUARD_NOT_EXHAUSTED_RANGE_r12 1138
++#define _GUARD_NOT_EXHAUSTED_RANGE_r22 1139
++#define _GUARD_NOT_EXHAUSTED_RANGE_r33 1140
++#define _GUARD_NOT_EXHAUSTED_TUPLE_r02 1141
++#define _GUARD_NOT_EXHAUSTED_TUPLE_r12 1142
++#define _GUARD_NOT_EXHAUSTED_TUPLE_r22 1143
++#define _GUARD_NOT_EXHAUSTED_TUPLE_r33 1144
++#define _GUARD_THIRD_NULL_r03 1145
++#define _GUARD_THIRD_NULL_r13 1146
++#define _GUARD_THIRD_NULL_r23 1147
++#define _GUARD_THIRD_NULL_r33 1148
++#define _GUARD_TOS_ANY_DICT_r01 1149
++#define _GUARD_TOS_ANY_DICT_r11 1150
++#define _GUARD_TOS_ANY_DICT_r22 1151
++#define _GUARD_TOS_ANY_DICT_r33 1152
++#define _GUARD_TOS_ANY_SET_r01 1153
++#define _GUARD_TOS_ANY_SET_r11 1154
++#define _GUARD_TOS_ANY_SET_r22 1155
++#define _GUARD_TOS_ANY_SET_r33 1156
++#define _GUARD_TOS_DICT_r01 1157
++#define _GUARD_TOS_DICT_r11 1158
++#define _GUARD_TOS_DICT_r22 1159
++#define _GUARD_TOS_DICT_r33 1160
++#define _GUARD_TOS_FLOAT_r01 1161
++#define _GUARD_TOS_FLOAT_r11 1162
++#define _GUARD_TOS_FLOAT_r22 1163
++#define _GUARD_TOS_FLOAT_r33 1164
++#define _GUARD_TOS_FROZENDICT_r01 1165
++#define _GUARD_TOS_FROZENDICT_r11 1166
++#define _GUARD_TOS_FROZENDICT_r22 1167
++#define _GUARD_TOS_FROZENDICT_r33 1168
++#define _GUARD_TOS_FROZENSET_r01 1169
++#define _GUARD_TOS_FROZENSET_r11 1170
++#define _GUARD_TOS_FROZENSET_r22 1171
++#define _GUARD_TOS_FROZENSET_r33 1172
++#define _GUARD_TOS_INT_r01 1173
++#define _GUARD_TOS_INT_r11 1174
++#define _GUARD_TOS_INT_r22 1175
++#define _GUARD_TOS_INT_r33 1176
++#define _GUARD_TOS_IS_NONE_r01 1177
++#define _GUARD_TOS_IS_NONE_r11 1178
++#define _GUARD_TOS_IS_NONE_r22 1179
++#define _GUARD_TOS_IS_NONE_r33 1180
++#define _GUARD_TOS_LIST_r01 1181
++#define _GUARD_TOS_LIST_r11 1182
++#define _GUARD_TOS_LIST_r22 1183
++#define _GUARD_TOS_LIST_r33 1184
++#define _GUARD_TOS_NOT_NULL_r01 1185
++#define _GUARD_TOS_NOT_NULL_r11 1186
++#define _GUARD_TOS_NOT_NULL_r22 1187
++#define _GUARD_TOS_NOT_NULL_r33 1188
++#define _GUARD_TOS_OVERFLOWED_r01 1189
++#define _GUARD_TOS_OVERFLOWED_r11 1190
++#define _GUARD_TOS_OVERFLOWED_r22 1191
++#define _GUARD_TOS_OVERFLOWED_r33 1192
++#define _GUARD_TOS_SET_r01 1193
++#define _GUARD_TOS_SET_r11 1194
++#define _GUARD_TOS_SET_r22 1195
++#define _GUARD_TOS_SET_r33 1196
++#define _GUARD_TOS_SLICE_r01 1197
++#define _GUARD_TOS_SLICE_r11 1198
++#define _GUARD_TOS_SLICE_r22 1199
++#define _GUARD_TOS_SLICE_r33 1200
++#define _GUARD_TOS_TUPLE_r01 1201
++#define _GUARD_TOS_TUPLE_r11 1202
++#define _GUARD_TOS_TUPLE_r22 1203
++#define _GUARD_TOS_TUPLE_r33 1204
++#define _GUARD_TOS_UNICODE_r01 1205
++#define _GUARD_TOS_UNICODE_r11 1206
++#define _GUARD_TOS_UNICODE_r22 1207
++#define _GUARD_TOS_UNICODE_r33 1208
++#define _GUARD_TYPE_r01 1209
++#define _GUARD_TYPE_r11 1210
++#define _GUARD_TYPE_r22 1211
++#define _GUARD_TYPE_r33 1212
+ #define _GUARD_TYPE_VERSION_r01 1213
+ #define _GUARD_TYPE_VERSION_r11 1214
+ #define _GUARD_TYPE_VERSION_r22 1215
+diff --git a/Include/internal/pycore_uop_metadata.h b/Include/internal/pycore_uop_metadata.h
+index 52a2034..bdd858f 100644
+--- a/Include/internal/pycore_uop_metadata.h
++++ b/Include/internal/pycore_uop_metadata.h
+@@ -269,7 +269,7 @@ const uint32_t _PyUop_Flags[MAX_UOP_ID+1] = {
+     [_PUSH_TAGGED_ZERO] = 0,
+     [_GET_ITER_TRAD] = HAS_ERROR_FLAG | HAS_ESCAPES_FLAG,
+     [_FOR_ITER_TIER_TWO] = HAS_EXIT_FLAG | HAS_ERROR_FLAG | HAS_ERROR_NO_POP_FLAG | HAS_ESCAPES_FLAG,
+-    [_GUARD_TYPE_ITER] = HAS_EXIT_FLAG,
++    [_GUARD_NOS_TYPE] = HAS_EXIT_FLAG,
+     [_ITER_NEXT_INLINE] = HAS_EXIT_FLAG | HAS_ERROR_FLAG | HAS_ERROR_NO_POP_FLAG | HAS_ESCAPES_FLAG,
+     [_GUARD_NOS_ITER_VIRTUAL] = HAS_EXIT_FLAG,
+     [_GUARD_TOS_NOT_NULL] = HAS_EXIT_FLAG,
+@@ -2557,13 +2557,13 @@ const _PyUopCachingInfo _PyUop_Caching[MAX_UOP_ID+1] = {
+             { -1, -1, -1 },
+         },
+     },
+-    [_GUARD_TYPE_ITER] = {
++    [_GUARD_NOS_TYPE] = {
+         .best = { 0, 1, 2, 3 },
+         .entries = {
+-            { 2, 0, _GUARD_TYPE_ITER_r02 },
+-            { 2, 1, _GUARD_TYPE_ITER_r12 },
+-            { 2, 2, _GUARD_TYPE_ITER_r22 },
+-            { 3, 3, _GUARD_TYPE_ITER_r33 },
++            { 2, 0, _GUARD_NOS_TYPE_r02 },
++            { 2, 1, _GUARD_NOS_TYPE_r12 },
++            { 2, 2, _GUARD_NOS_TYPE_r22 },
++            { 3, 3, _GUARD_NOS_TYPE_r33 },
+         },
+     },
+     [_ITER_NEXT_INLINE] = {
+@@ -4510,10 +4510,10 @@ const uint16_t _PyUop_Uncached[MAX_UOP_REGS_ID+1] = {
+     [_PUSH_TAGGED_ZERO_r23] = _PUSH_TAGGED_ZERO,
+     [_GET_ITER_TRAD_r12] = _GET_ITER_TRAD,
+     [_FOR_ITER_TIER_TWO_r23] = _FOR_ITER_TIER_TWO,
+-    [_GUARD_TYPE_ITER_r02] = _GUARD_TYPE_ITER,
+-    [_GUARD_TYPE_ITER_r12] = _GUARD_TYPE_ITER,
+-    [_GUARD_TYPE_ITER_r22] = _GUARD_TYPE_ITER,
+-    [_GUARD_TYPE_ITER_r33] = _GUARD_TYPE_ITER,
++    [_GUARD_NOS_TYPE_r02] = _GUARD_NOS_TYPE,
++    [_GUARD_NOS_TYPE_r12] = _GUARD_NOS_TYPE,
++    [_GUARD_NOS_TYPE_r22] = _GUARD_NOS_TYPE,
++    [_GUARD_NOS_TYPE_r33] = _GUARD_NOS_TYPE,
+     [_ITER_NEXT_INLINE_r23] = _ITER_NEXT_INLINE,
+     [_GUARD_NOS_ITER_VIRTUAL_r02] = _GUARD_NOS_ITER_VIRTUAL,
+     [_GUARD_NOS_ITER_VIRTUAL_r12] = _GUARD_NOS_ITER_VIRTUAL,
+@@ -5568,6 +5568,11 @@ const char *const _PyOpcode_uop_name[MAX_UOP_REGS_ID+1] = {
+     [_GUARD_NOS_TUPLE_r12] = "_GUARD_NOS_TUPLE_r12",
+     [_GUARD_NOS_TUPLE_r22] = "_GUARD_NOS_TUPLE_r22",
+     [_GUARD_NOS_TUPLE_r33] = "_GUARD_NOS_TUPLE_r33",
++    [_GUARD_NOS_TYPE] = "_GUARD_NOS_TYPE",
++    [_GUARD_NOS_TYPE_r02] = "_GUARD_NOS_TYPE_r02",
++    [_GUARD_NOS_TYPE_r12] = "_GUARD_NOS_TYPE_r12",
++    [_GUARD_NOS_TYPE_r22] = "_GUARD_NOS_TYPE_r22",
++    [_GUARD_NOS_TYPE_r33] = "_GUARD_NOS_TYPE_r33",
+     [_GUARD_NOS_TYPE_VERSION] = "_GUARD_NOS_TYPE_VERSION",
+     [_GUARD_NOS_TYPE_VERSION_r02] = "_GUARD_NOS_TYPE_VERSION_r02",
+     [_GUARD_NOS_TYPE_VERSION_r12] = "_GUARD_NOS_TYPE_VERSION_r12",
+@@ -5678,11 +5683,6 @@ const char *const _PyOpcode_uop_name[MAX_UOP_REGS_ID+1] = {
+     [_GUARD_TYPE_r11] = "_GUARD_TYPE_r11",
+     [_GUARD_TYPE_r22] = "_GUARD_TYPE_r22",
+     [_GUARD_TYPE_r33] = "_GUARD_TYPE_r33",
+-    [_GUARD_TYPE_ITER] = "_GUARD_TYPE_ITER",
+-    [_GUARD_TYPE_ITER_r02] = "_GUARD_TYPE_ITER_r02",
+-    [_GUARD_TYPE_ITER_r12] = "_GUARD_TYPE_ITER_r12",
+-    [_GUARD_TYPE_ITER_r22] = "_GUARD_TYPE_ITER_r22",
+-    [_GUARD_TYPE_ITER_r33] = "_GUARD_TYPE_ITER_r33",
+     [_GUARD_TYPE_VERSION] = "_GUARD_TYPE_VERSION",
+     [_GUARD_TYPE_VERSION_r01] = "_GUARD_TYPE_VERSION_r01",
+     [_GUARD_TYPE_VERSION_r11] = "_GUARD_TYPE_VERSION_r11",
+@@ -6724,7 +6724,7 @@ int _PyUop_num_popped(int opcode, int oparg)
+             return 1;
+         case _FOR_ITER_TIER_TWO:
+             return 0;
+-        case _GUARD_TYPE_ITER:
++        case _GUARD_NOS_TYPE:
+             return 0;
+         case _ITER_NEXT_INLINE:
+             return 0;
+diff --git a/Lib/test/test_capi/test_opt.py b/Lib/test/test_capi/test_opt.py
+index b8ce889..6a46ee9 100644
+--- a/Lib/test/test_capi/test_opt.py
++++ b/Lib/test/test_capi/test_opt.py
+@@ -2455,7 +2455,21 @@ def f(n):
+         self.assertEqual(uops.count("_STORE_SUBSCR_DICT_KNOWN_HASH"), 1)
+         self.assertEqual(uops.count("_GUARD_NOS_DICT_SUBSCRIPT"), 0)
+         self.assertEqual(uops.count("_GUARD_NOS_DICT_STORE_SUBSCRIPT"), 0)
+-        self.assertEqual(uops.count("_GUARD_TYPE"), 1)
++        self.assertEqual(uops.count("_GUARD_NOS_TYPE"), 1)
++
++    def test_dict_subscr_probable_type(self):
++        def f(d):
++            for _ in range(TIER2_THRESHOLD):
++                d["key"] = 1
++                value = d["key"]
++            return value
++
++        res, ex = self._run_with_optimizer(f, {"key": 0})
++        self.assertEqual(res, 1)
++        self.assertIsNotNone(ex)
++        uops = get_opnames(ex)
++        self.assertIn("_GUARD_NOS_TYPE", uops)
++        self.assertNotIn("_GUARD_TYPE", uops)
+ 
+     def test_dict_subclass_subscr_with_override(self):
+         class MyDict(dict):
+diff --git a/Python/bytecodes.c b/Python/bytecodes.c
+index ad400ec..360e087 100644
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -3835,9 +3835,9 @@ dummy_func(
+             next = item;
+         }
+ 
+-        tier2 op(_GUARD_TYPE_ITER, (expected_type/4, iter, null_or_index -- iter, null_or_index)) {
+-            PyObject *iter_o = PyStackRef_AsPyObjectBorrow(iter);
+-            EXIT_IF(Py_TYPE(iter_o) != (PyTypeObject *)expected_type);
++        tier2 op(_GUARD_NOS_TYPE, (expected_type/4, nos, unused -- nos, unused)) {
++            PyObject *nos_o = PyStackRef_AsPyObjectBorrow(nos);
++            EXIT_IF(Py_TYPE(nos_o) != (PyTypeObject *)expected_type);
+         }
+ 
+         tier2 op(_ITER_NEXT_INLINE, (iternext_fn/4, iter, null_or_index -- iter, null_or_index, next)) {
+diff --git a/Python/executor_cases.c.h b/Python/executor_cases.c.h
+index a76524a..29ffe38 100644
+--- a/Python/executor_cases.c.h
++++ b/Python/executor_cases.c.h
+@@ -14694,20 +14694,20 @@
+             break;
+         }
+ 
+-        case _GUARD_TYPE_ITER_r02: {
++        case _GUARD_NOS_TYPE_r02: {
+             CHECK_CURRENT_CACHED_VALUES(0);
+             assert(WITHIN_STACK_BOUNDS_IGNORING_CACHE());
+-            _PyStackRef iter;
+-            iter = stack_pointer[-2];
++            _PyStackRef nos;
++            nos = stack_pointer[-2];
+             PyObject *expected_type = (PyObject *)CURRENT_OPERAND0_64();
+-            PyObject *iter_o = PyStackRef_AsPyObjectBorrow(iter);
+-            if (Py_TYPE(iter_o) != (PyTypeObject *)expected_type) {
++            PyObject *nos_o = PyStackRef_AsPyObjectBorrow(nos);
++            if (Py_TYPE(nos_o) != (PyTypeObject *)expected_type) {
+                 UOP_STAT_INC(uopcode, miss);
+                 SET_CURRENT_CACHED_VALUES(0);
+                 JUMP_TO_JUMP_TARGET();
+             }
+             _tos_cache1 = stack_pointer[-1];
+-            _tos_cache0 = iter;
++            _tos_cache0 = nos;
+             SET_CURRENT_CACHED_VALUES(2);
+             stack_pointer += -2;
+             ASSERT_WITHIN_STACK_BOUNDS(__FILE__, __LINE__);
+@@ -14715,22 +14715,22 @@
+             break;
+         }
+ 
+-        case _GUARD_TYPE_ITER_r12: {
++        case _GUARD_NOS_TYPE_r12: {
+             CHECK_CURRENT_CACHED_VALUES(1);
+             assert(WITHIN_STACK_BOUNDS_IGNORING_CACHE());
+-            _PyStackRef iter;
++            _PyStackRef nos;
+             _PyStackRef _stack_item_0 = _tos_cache0;
+-            iter = stack_pointer[-1];
++            nos = stack_pointer[-1];
+             PyObject *expected_type = (PyObject *)CURRENT_OPERAND0_64();
+-            PyObject *iter_o = PyStackRef_AsPyObjectBorrow(iter);
+-            if (Py_TYPE(iter_o) != (PyTypeObject *)expected_type) {
++            PyObject *nos_o = PyStackRef_AsPyObjectBorrow(nos);
++            if (Py_TYPE(nos_o) != (PyTypeObject *)expected_type) {
+                 UOP_STAT_INC(uopcode, miss);
+                 _tos_cache0 = _stack_item_0;
+                 SET_CURRENT_CACHED_VALUES(1);
+                 JUMP_TO_JUMP_TARGET();
+             }
+             _tos_cache1 = _stack_item_0;
+-            _tos_cache0 = iter;
++            _tos_cache0 = nos;
+             SET_CURRENT_CACHED_VALUES(2);
+             stack_pointer += -1;
+             ASSERT_WITHIN_STACK_BOUNDS(__FILE__, __LINE__);
+@@ -14738,49 +14738,49 @@
+             break;
+         }
+ 
+-        case _GUARD_TYPE_ITER_r22: {
++        case _GUARD_NOS_TYPE_r22: {
+             CHECK_CURRENT_CACHED_VALUES(2);
+             assert(WITHIN_STACK_BOUNDS_IGNORING_CACHE());
+-            _PyStackRef iter;
++            _PyStackRef nos;
+             _PyStackRef _stack_item_0 = _tos_cache0;
+             _PyStackRef _stack_item_1 = _tos_cache1;
+-            iter = _stack_item_0;
++            nos = _stack_item_0;
+             PyObject *expected_type = (PyObject *)CURRENT_OPERAND0_64();
+-            PyObject *iter_o = PyStackRef_AsPyObjectBorrow(iter);
+-            if (Py_TYPE(iter_o) != (PyTypeObject *)expected_type) {
++            PyObject *nos_o = PyStackRef_AsPyObjectBorrow(nos);
++            if (Py_TYPE(nos_o) != (PyTypeObject *)expected_type) {
+                 UOP_STAT_INC(uopcode, miss);
+                 _tos_cache1 = _stack_item_1;
+-                _tos_cache0 = iter;
++                _tos_cache0 = nos;
+                 SET_CURRENT_CACHED_VALUES(2);
+                 JUMP_TO_JUMP_TARGET();
+             }
+             _tos_cache1 = _stack_item_1;
+-            _tos_cache0 = iter;
++            _tos_cache0 = nos;
+             SET_CURRENT_CACHED_VALUES(2);
+             assert(WITHIN_STACK_BOUNDS_IGNORING_CACHE());
+             break;
+         }
+ 
+-        case _GUARD_TYPE_ITER_r33: {
++        case _GUARD_NOS_TYPE_r33: {
+             CHECK_CURRENT_CACHED_VALUES(3);
+             assert(WITHIN_STACK_BOUNDS_IGNORING_CACHE());
+-            _PyStackRef iter;
++            _PyStackRef nos;
+             _PyStackRef _stack_item_0 = _tos_cache0;
+             _PyStackRef _stack_item_1 = _tos_cache1;
+             _PyStackRef _stack_item_2 = _tos_cache2;
+-            iter = _stack_item_1;
++            nos = _stack_item_1;
+             PyObject *expected_type = (PyObject *)CURRENT_OPERAND0_64();
+-            PyObject *iter_o = PyStackRef_AsPyObjectBorrow(iter);
+-            if (Py_TYPE(iter_o) != (PyTypeObject *)expected_type) {
++            PyObject *nos_o = PyStackRef_AsPyObjectBorrow(nos);
++            if (Py_TYPE(nos_o) != (PyTypeObject *)expected_type) {
+                 UOP_STAT_INC(uopcode, miss);
+                 _tos_cache2 = _stack_item_2;
+-                _tos_cache1 = iter;
++                _tos_cache1 = nos;
+                 _tos_cache0 = _stack_item_0;
+                 SET_CURRENT_CACHED_VALUES(3);
+                 JUMP_TO_JUMP_TARGET();
+             }
+             _tos_cache2 = _stack_item_2;
+-            _tos_cache1 = iter;
++            _tos_cache1 = nos;
+             _tos_cache0 = _stack_item_0;
+             SET_CURRENT_CACHED_VALUES(3);
+             assert(WITHIN_STACK_BOUNDS_IGNORING_CACHE());
+diff --git a/Python/optimizer_bytecodes.c b/Python/optimizer_bytecodes.c
+index 0e4d0be..35db55e 100644
+--- a/Python/optimizer_bytecodes.c
++++ b/Python/optimizer_bytecodes.c
+@@ -1468,7 +1468,7 @@ dummy_func(void) {
+                 sym_set_type(iter, type);
+                 assert((this_instr - 1)->opcode == _RECORD_NOS_TYPE);
+                 int32_t orig_target = (this_instr - 1)->target;
+-                ADD_OP(_GUARD_TYPE_ITER, 0, (uintptr_t)type);
++                ADD_OP(_GUARD_NOS_TYPE, 0, (uintptr_t)type);
+                 uop_buffer_last(&ctx->out_buffer)->target = orig_target;
+             }
+             ADD_OP(_ITER_NEXT_INLINE, 0, (uintptr_t)type->tp_iternext);
+@@ -2212,7 +2212,7 @@ dummy_func(void) {
+                 ADD_OP(_NOP, 0, 0);
+             }
+             else {
+-                ADD_OP(_GUARD_TYPE, 0, (uintptr_t)tp);
++                ADD_OP(_GUARD_NOS_TYPE, 0, (uintptr_t)tp);
+                 sym_set_type(nos, tp);
+             }
+             PyType_Watch(TYPE_WATCHER_ID, (PyObject *)tp);
+@@ -2233,7 +2233,7 @@ dummy_func(void) {
+                 ADD_OP(_NOP, 0, 0);
+             }
+             else {
+-                ADD_OP(_GUARD_TYPE, 0, (uintptr_t)tp);
++                ADD_OP(_GUARD_NOS_TYPE, 0, (uintptr_t)tp);
+                 sym_set_type(nos, tp);
+             }
+             PyType_Watch(TYPE_WATCHER_ID, (PyObject *)tp);
+diff --git a/Python/optimizer_cases.c.h b/Python/optimizer_cases.c.h
+index b6fe000..2ea2516 100644
+--- a/Python/optimizer_cases.c.h
++++ b/Python/optimizer_cases.c.h
+@@ -1490,7 +1490,7 @@
+                     ADD_OP(_NOP, 0, 0);
+                 }
+                 else {
+-                    ADD_OP(_GUARD_TYPE, 0, (uintptr_t)tp);
++                    ADD_OP(_GUARD_NOS_TYPE, 0, (uintptr_t)tp);
+                     sym_set_type(nos, tp);
+                 }
+                 PyType_Watch(TYPE_WATCHER_ID, (PyObject *)tp);
+@@ -1514,7 +1514,7 @@
+                     ADD_OP(_NOP, 0, 0);
+                 }
+                 else {
+-                    ADD_OP(_GUARD_TYPE, 0, (uintptr_t)tp);
++                    ADD_OP(_GUARD_NOS_TYPE, 0, (uintptr_t)tp);
+                     sym_set_type(nos, tp);
+                 }
+                 PyType_Watch(TYPE_WATCHER_ID, (PyObject *)tp);
+@@ -3733,7 +3733,7 @@
+                     sym_set_type(iter, type);
+                     assert((this_instr - 1)->opcode == _RECORD_NOS_TYPE);
+                     int32_t orig_target = (this_instr - 1)->target;
+-                    ADD_OP(_GUARD_TYPE_ITER, 0, (uintptr_t)type);
++                    ADD_OP(_GUARD_NOS_TYPE, 0, (uintptr_t)type);
+                     uop_buffer_last(&ctx->out_buffer)->target = orig_target;
+                 }
+                 ADD_OP(_ITER_NEXT_INLINE, 0, (uintptr_t)type->tp_iternext);
+@@ -3746,7 +3746,7 @@
+             break;
+         }
+ 
+-        case _GUARD_TYPE_ITER: {
++        case _GUARD_NOS_TYPE: {
+             break;
+         }
+ 
